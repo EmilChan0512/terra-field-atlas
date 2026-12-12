@@ -115,7 +115,21 @@
   let detailed = false;
   const reduce = window.matchMedia("(prefers-reduced-motion:reduce)");
   const knowledge = window.TERRA_KNOWLEDGE;
-  const library = window.createAtlasLibrary(knowledge, lore, esc);
+  // Geography and sourced events can be read before the full work catalogue arrives.
+  const library = {row:()=>null, find:()=>[], relatedLinks:()=>""};
+  let pendingBookHash = null;
+  function installCatalogue() {
+    Object.assign(library,window.createAtlasLibrary(knowledge,lore,esc));
+  }
+  if (window.ATLAS_LIBRARY_DATA) installCatalogue();
+  else $("book-catalogue").addEventListener("load", () => {
+    installCatalogue();
+    if (pendingBookHash && pendingBookHash === location.hash) openMapLink();
+    pendingBookHash = null;
+    relations.enrichCatalogue();
+    const input = $("search-input");
+    if (!historyEvent && input) $("results").innerHTML = search(input.value);
+  }, {once:true});
   const relations = window.createMapRelations({
     library,
     project(id) {
@@ -1848,7 +1862,10 @@
     if (link.has("period") && eventIndex < 0) return;
     const record = relations.record(link.get("record"));
     const placeOnly = !link.has("record") && !link.has("period") && byPlace.has(requested);
-    if (eventIndex < 0 && !record && !placeOnly) return;
+    if (eventIndex < 0 && !record && !placeOnly) {
+      if (!window.ATLAS_LIBRARY_DATA && link.has("record")) pendingBookHash = location.hash;
+      return;
+    }
     if ($("field-guide-dialog").open) $("field-guide-dialog").close();
     const apply = () => {
       if (eventIndex >= 0) {

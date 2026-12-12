@@ -100,13 +100,28 @@ window.createMapRelations = function createMapRelations({library, project, focus
     root.querySelector("header h2").textContent = region
       ? (scope?.regionNames[region] || scope?.placeLabels[region] || window.ATLAS_LORE[region].name)
       : (scope?.date || (entity ? "同一实体的记录" : chosen.book ? "原作书目" : "设定关系"));
-    list.innerHTML = rows.map(r => '<button type="button" data-record="'+escape(r.id)+'" aria-pressed="'+(r.id===chosen.id)+'"><small>'+
-      escape(clockOf(r) || (r.shelf || r.book ? r.kind : "") || r.places.find(p=>p.region===region)?.role || (r.endpoints ? "设定关系":"剧情记录"))+
-      '</small><strong>'+escape(r.title)+'</strong></button>').join("");
+    list.innerHTML = rows.map(recordButton).join("");
     const active = list.querySelector('[aria-pressed="true"]');
     list.scrollTop = Math.max(0,active.offsetTop - list.firstElementChild.offsetTop - 4);
     if (list.scrollWidth>list.clientWidth) list.scrollLeft=active.offsetLeft-list.firstElementChild.offsetLeft;
     paintLeaf();
+    schedule();
+  }
+  function recordButton(r) {
+    const caption = clockOf(r) || (r.shelf || r.book ? r.kind : "") ||
+      r.places.find(p=>p.region===region)?.role || (r.endpoints ? "设定关系" : "剧情记录");
+    return '<button type="button" data-record="'+escape(r.id)+'" aria-pressed="'+(r.id===chosen.id)+'"><small>'+
+      escape(caption)+'</small><strong>'+escape(r.title)+'</strong></button>';
+  }
+  function enrichCatalogue() {
+    if (!isOpen() || period) return;
+    const shelf = region && library.row("shelf:"+region);
+    if (shelf && !rows.some(row=>row.id===shelf.id)) {
+      rows.splice(1,0,shelf);
+      list.firstElementChild.insertAdjacentHTML("afterend",recordButton(shelf));
+    }
+    const links = content.querySelector(".relation-book-links");
+    if (links) links.innerHTML = library.relatedLinks(chosen);
     schedule();
   }
   function paintLeaf() {
@@ -169,7 +184,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       '<p>'+escape(r.text)+'</p>' + (!period && knownTime(r.id) ? '<button class="relation-date" data-time="'+escape(r.id)+
       '" type="button">'+escape(when)+' · 在时间轴定位</button>' : "") + sameSite +
       '<details class="relation-evidence"><summary>原作出处'+(citations.length>1?' · '+citations.length:'')+'</summary>'+provenance+'</details>' +
-      (!period ? library.relatedLinks(r) : "") +
+      (!period ? '<div class="relation-book-links">'+library.relatedLinks(r)+'</div>' : "") +
       (!period && region ? '<button type="button" class="relation-archive" data-archive>完整地区档案</button>' : "");
   }
   function choose(id) {
@@ -422,7 +437,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
     schedule();
   }).observe(clock);
   clock.addEventListener("transitionend",schedule);
-  return {open:refresh,close,isOpen,layout:schedule,region:()=>region,chosen:()=>chosen?.id,
+  return {open:refresh,close,isOpen,enrichCatalogue,layout:schedule,region:()=>region,chosen:()=>chosen?.id,
     record:id=>byId.get(id) || library.row(id) || filmRows.find(row=>row.id===id),
     places:()=>chosen?.places || [],
     focus:()=>(root.classList.contains("single-scene") ? content.querySelector(".relation-close") :
