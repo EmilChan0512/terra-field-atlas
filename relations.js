@@ -139,6 +139,20 @@ window.createMapRelations = function createMapRelations({library, project, focus
     else {
       paintFact(r);
       showOperationRoute?.(content,r,!!period);
+      if (!period) {
+        const journey = window.createJourneyMap?.(byId,id=>{
+          const hash = "#" + new URLSearchParams({record:id,place:"kjerag"});
+          if (!rows.some(row=>row.id===id)) { location.hash = hash; return; }
+          const anchorTop = journey.element.getBoundingClientRect().top;
+          const keyboard = journey.element.contains(document.activeElement);
+          history.pushState(history.state,"",hash);
+          choose(id);
+          const next = content.querySelector(".journey-map");
+          leaf.scrollTop += next.getBoundingClientRect().top - anchorTop;
+          if (keyboard) next.querySelector("[aria-pressed=true]").focus({preventScroll:true});
+        },r.id);
+        if (journey) content.querySelector(".scene-frame").after(journey.element);
+      }
     }
     const header = root.classList.contains("single-scene") ? content.querySelector(".scene-heading") : root.querySelector(".relation-branch header");
     if (header && chronicle.parentElement !== header) header.insertBefore(chronicle,header.querySelector(".relation-close"));
@@ -186,6 +200,8 @@ window.createMapRelations = function createMapRelations({library, project, focus
         (s.assetUrl ? '<a href="'+escape(s.assetUrl)+'" target="_blank" rel="noopener">游戏美术资源镜像 ↗</a>' : '')+
         (s.officialUrl ? '<a href="'+escape(s.officialUrl)+'" target="_blank" rel="noopener">'+escape(s.officialRole)+'</a>' : '');
     }).join("");
+    const inSupplement = r.id.startsWith("note:") || (r.id.startsWith("evt:") && r.refs?.some(id=>!id.startsWith("orig:")));
+    const catalogue = inSupplement ? '<a href="references/originals.html#'+encodeURIComponent(r.id)+'">末辑 · 本条出处</a>' : "";
     const facts = r.endpoints ? '<div class="relation-triple">'+r.endpoints.map((x,i)=>
       (i===1?'<em>':'<b>')+escape(x)+(i===1?'</em>':'</b>')).join("")+'</div>' : "";
     const picture = r.sceneArt ? '<div class="scene-frame"><img id="relation-scene-image" class="relation-scene'+
@@ -203,7 +219,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       picture +
       '<p>'+escape(r.text)+'</p>' + (!period && knownTime(r.id) ? '<button class="relation-date" data-time="'+escape(r.id)+
       '" type="button">'+escape(when)+' · 在时间轴定位</button>' : "") + sameSite +
-      '<details class="relation-evidence"><summary>原作出处'+(citations.length>1?' · '+citations.length:'')+'</summary>'+provenance+'</details>' +
+      '<details class="relation-evidence"><summary>原作出处'+(citations.length>1?' · '+citations.length:'')+'</summary>'+provenance+catalogue+'</details>' +
       (!period ? '<div class="relation-book-links">'+library.relatedLinks(r)+'</div>' : "") +
       (!period && region ? '<button type="button" class="relation-archive" data-archive>完整地区档案</button>' : "");
   }

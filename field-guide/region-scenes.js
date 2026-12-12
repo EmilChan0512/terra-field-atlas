@@ -21,7 +21,8 @@
   for (const [region, recordId, title, name, profile] of [
     ["siracusa","note:new-volsinii-courthouse-alley","新沃尔西尼法院旁的夜巷","法院旁的夜巷","alley"],
     ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"],
-    ["siesta","note:siesta-old-site-distance","新汐斯塔 · 迁城之后","迁城之后","avenue"]
+    ["siesta","note:siesta-old-site-distance","新汐斯塔 · 迁城之后","迁城之后","avenue"],
+    ["kjerag","note:kjerag-platform-three","谢拉格 · 银心湖列车","银心湖列车","avenue"]
   ]) {
     const record = window.TERRA_KNOWLEDGE.records.find(entry => entry.id === recordId);
     const art = record?.refs.map(ref => window.TERRA_KNOWLEDGE.sources[ref]).find(s => s.assetUrl);
@@ -32,6 +33,14 @@
       url:art.url, sourceLabel:art.title+" · 原作场景"};
     const dated = record.times.find(time=>Number.isInteger(time.year));
     if (dated) Object.assign(scenes[region],{period:"#"+link, date:dated.raw});
+  }
+  if (scenes.kjerag) {
+    scenes.kjerag.followArtwork = true;
+    scenes.kjerag.journey = true;
+    scenes.kjerag.readings = [
+      ["platform-three","三号站台换乘"],["silverheart-express","银心湖直达车"],["silverheart-arrival","抵达银心湖"],
+      ["statue-prayer","湖心岛上的祈愿"],["lakeside-fire","湖边篝火"]
+    ].map(([key,title])=>({record:"note:kjerag-"+key,region:"kjerag",title}));
   }
   if (scenes.siesta) {
     scenes.siesta.followArtwork = true;

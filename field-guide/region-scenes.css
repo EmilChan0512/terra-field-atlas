@@ -135,3 +135,22 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
   }
 }
 @media(prefers-reduced-motion:reduce) {.reading-walk .city-notes article::before {transition:none;}}
+
+#field-guide-dialog.with-journey[open] {
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+.with-journey > terra-scenery {grid-column:1; grid-row:2;}
+.with-journey > .journey-map {grid-column:1; grid-row:3; max-width:none; margin:0;}
+.with-journey > .city-notes {grid-column:2; grid-row:2/4;}
+#field-guide-dialog .journey-field > .journey-chart {width:100%; height:100%; stroke:none;}
+.relation-content .journey-map {margin:8px 0; max-width:100%;}
+@media (max-width:700px) and (min-height:470px) {
+  #field-guide-dialog.with-journey[open] {
+    grid-template-rows:auto min(24dvh,48vw) auto minmax(0,1fr);
+  }
+  .with-journey > .city-notes {grid-column:1; grid-row:4;}
+}
+@media (max-height:469px) {
+  #field-guide-dialog.with-journey[open] {height:93dvh;}
+  .with-journey > .journey-map .journey-field {min-height:100px; height:100px;}
+}

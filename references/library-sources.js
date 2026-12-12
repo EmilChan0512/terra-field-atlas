@@ -54,12 +54,38 @@
     const li = document.createElement("li");
     li.id = row.id;
     li.append(makeLink(row.title, "../index.html#record=" + encodeURIComponent(row.id)));
+    const evidence = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "原作依据 · " + row.refs.length;
+    evidence.append(summary);
     for (const ref of row.refs) {
       const s = kb.sources[ref];
-      li.append(" · ", makeLink([s.publisher, s.title, s.locator].filter(Boolean).join(" · "), s.url));
-      if (s.assetUrl) li.append(" · ", makeLink("游戏美术资源镜像", s.assetUrl));
+      const entry = document.createElement("div");
+      entry.className = "original-entry";
+      const host = new URL(s.url,document.baseURI).hostname;
+      const access = host === "github.com" ? "国服原文镜像" : host === "prts.wiki" ? "社区对读" : "";
+      entry.append(makeLink([s.publisher,s.title,s.locator,access].filter(Boolean).join(" · "),s.url));
+      if (s.scope) {
+        const scope = document.createElement("p");
+        scope.textContent = s.scope;
+        entry.append(scope);
+      }
+      if (s.officialUrl) entry.append(" · ",makeLink(s.officialRole || "官方入口",s.officialUrl));
+      if (s.assetUrl) entry.append(" · ", makeLink("游戏美术资源镜像", s.assetUrl));
+      evidence.append(entry);
     }
+    li.append(evidence);
     notes.append(li);
   }
+  function revealCitation() {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    const item = document.getElementById(id);
+    if (item?.parentNode !== notes) return;
+    item.querySelector("details").open = true;
+    item.scrollIntoView({block:"start"});
+  }
+  revealCitation();
+  window.addEventListener("hashchange",revealCitation);
 })();
 

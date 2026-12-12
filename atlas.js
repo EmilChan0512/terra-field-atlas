@@ -927,6 +927,14 @@
   function scheduleGestureDraw() {
     if (!panFrame) panFrame=requestAnimationFrame(()=>{
       panFrame=0;
+      // Both contacts report separately. Only the span displayed in this frame
+      // should become the reference for reversing at a zoom limit.
+      const active = pinch || nativePinch;
+      if (active?.limitedSpan) {
+        active.span = active.limitedSpan;
+        active.z = zoom;
+        active.limitedSpan = 0;
+      }
       draw();
     });
   }
@@ -941,10 +949,7 @@
   function updatePinch(state,x,y,span) {
     const requested=state.z*span/state.span;
     placeAt(state.anchor,x,y,boundZoom(requested));
-    if (zoom !== requested) {
-      state.span=span;
-      state.z=zoom;
-    }
+    state.limitedSpan = zoom === requested ? 0 : span;
     scheduleGestureDraw();
   }
   function isMapSurface(target) {

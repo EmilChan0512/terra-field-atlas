@@ -7,7 +7,7 @@
   const period = dialog.querySelector(".scene-period");
   let opener;
   let leaving;
-  function showReadings(scene, region) {
+  function showReadings(scene, region, preferred) {
     const notes = document.createElement("section");
     notes.className = "city-notes";
     notes.setAttribute("aria-label","街巷场记");
@@ -17,6 +17,7 @@
       const row = kb.records.find(item=>item.id === entry.record);
       if (!row) continue;
       const article = document.createElement("article");
+      article.dataset.record = row.id;
       article.setAttribute("aria-label",entry.title);
       const caption = document.createElement("small");
       const clock = row.times.find(time=>time.clock)?.clock;
@@ -56,16 +57,29 @@
       }
     }
     dialog.append(notes);
-    if (pictures.size) followReadings(notes,pictures);
+    if (pictures.size) followReadings(notes,pictures,scene.journey,preferred);
   }
-  function followReadings(notes,pictures) {
+  function followReadings(notes,pictures,hasJourney,preferred) {
     const view = dialog.querySelector("terra-scenery");
     const image = view.querySelector("image");
-    let active, frame;
+    let active, frame, jumpPosition;
+    const articles = new Map([...pictures.keys()].map(article=>[article.dataset.record,article]));
+    const first = articles.has(preferred) ? preferred : articles.keys().next().value;
+    const journey = hasJourney ? window.createJourneyMap?.(window.TERRA_KNOWLEDGE.records, jumpTo, first) : null;
+    if (journey) notes.before(journey.element);
+    function jumpTo(id) {
+      const article = articles.get(id);
+      if (!article) return;
+      select(article);
+      const offset = article.getBoundingClientRect().top - notes.getBoundingClientRect().top;
+      notes.scrollTop += offset - 6;
+      jumpPosition = notes.scrollTop;
+    }
     function select(article) {
       if (!pictures.has(article) || active === article) return;
       active?.removeAttribute("data-current");
       active = article;
+      journey?.select(article.dataset.record);
       article.setAttribute("data-current","");
       const {art,picture} = pictures.get(article);
       view.setAttribute("aria-busy","true");
@@ -92,7 +106,8 @@
     }
     function followScroll() {
       frame = 0;
-      if (!notes.isConnected) return;
+      if (!notes.isConnected || jumpPosition === notes.scrollTop) return;
+      jumpPosition = undefined;
       const items = [...pictures.keys()];
       if (notes.scrollTop + notes.clientHeight >= notes.scrollHeight - 2)
         return select(items.at(-1));
@@ -106,7 +121,10 @@
       cancelAnimationFrame(frame); frame = 0;
       select(event.target.closest("article"));
     });
-    select(notes.firstElementChild);
+    select(articles.get(first));
+    if (preferred && articles.has(preferred)) requestAnimationFrame(()=>{
+      if (notes.isConnected) jumpTo(preferred);
+    });
   }
   function dismiss() {
     if (leaving || !dialog.open) return;
@@ -147,7 +165,11 @@
       frame.src = scene?.frame || entry.getAttribute("href") || entry.dataset.fieldGuide;
       dialog.append(frame);
     }
-    if (scene?.readings) showReadings(scene, region);
+    dialog.classList.toggle("with-journey",!!scene?.journey);
+    if (scene?.readings) {
+      const preferred = entry.closest(".relation-dock")?.querySelector(".relation-list [aria-pressed=true]")?.dataset.record;
+      showReadings(scene, region, preferred);
+    }
     dialog.showModal();
     (dialog.querySelector("terra-scenery") || closeButton).focus({ preventScroll: true });
   });
@@ -163,6 +185,7 @@
     leaving?.cancel(); leaving=null;
     dialog.querySelector("iframe,terra-scenery")?.remove();
     dialog.querySelector(".city-notes")?.remove();
+    dialog.querySelector(".journey-map")?.remove();
     if (opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true });
     opener = null;
   });
