@@ -72,6 +72,10 @@
     sargon: 13,
     aegir: 14,
   };
+  const printOrder = [...places].sort((a, b) => {
+    const priority = place => special[place.id] ? 0 : place.kind === "nation" ? 1 : 2;
+    return priority(a) - priority(b);
+  });
   const photos = {
     victoria: [2, 53],
     kazimierz: [2, 88],
@@ -566,6 +570,33 @@
       glide(p.x, p.y, z);
     }
   }
+  function arrangeOverviewNames(scale, scaleY) {
+    const occupied = [];
+    const compact = w < 760;
+    // Measure in screen space. These are conservative bounds for one line of the CJK map face.
+    // Cached button sizes can instead describe a folded dot or a bilingual, close-range label.
+    const layout = (p, linked) => {
+      const marker = nodes.get(p.id);
+      if (marker.hidden || marker.inert || marker.classList.contains("rel-linked") !== linked) return;
+      const x = (p.x - cx) * scale + w / 2;
+      const y = (p.y - cy) * scaleY + h / 2;
+      const width = Math.max(45, (compact ? 19 : 23) + p.name.length * (compact ? 13 : 14));
+      let side = "dot";
+      for (const direction of ["right", "left"]) {
+        const left = direction === "right" ? x - 6 : x + 6 - width;
+        const right = left + width;
+        const blocked = left < 3 || right > w - 3 || y < 12 || y > h - 12 ||
+          occupied.some(box => left < box.right + 4 && right > box.left - 4 && Math.abs(y - box.y) < 24);
+        if (blocked && !linked) continue;
+        occupied.push({left, right, y});
+        side = direction;
+        break;
+      }
+      if (marker.dataset.printSide !== side) marker.dataset.printSide = side;
+    };
+    if (relations.isOpen()) printOrder.forEach(place => layout(place, true));
+    printOrder.forEach(place => layout(place, false));
+  }
   function draw() {
     const scale = base * zoom;
     const scaleY = verticalBase * zoom;
@@ -595,6 +626,9 @@
       detailed = zoom >= 1.42;
       refreshLayers();
     }
+    const arrangeNames = !historyEvent && scale < .70 && !showDetails;
+    marks.classList.toggle("compact-names", arrangeNames);
+    if (arrangeNames) arrangeOverviewNames(scale, scaleY);
     const labelObstacles = [];
     const historicalArea=eraPlaces.size>1 ? historicalViewport() : null;
     let subjectPoint = null;
@@ -610,7 +644,7 @@
       if (!site && p.id === selected) {
         subjectPoint = { x, y };
       }
-      const shownLabel = historyEvent || (p.id !== selected && (site || scale >= 0.48 || special[p.id]));
+      const shownLabel = historyEvent || (p.id !== selected && (site || !arrangeNames || el.dataset.printSide !== "dot"));
       if (selected && shownLabel && inFrame && !el.inert && !el.hidden && historicalArea) {
         const caption=el.querySelector("span");
         const measured=labelSizes.get(caption);
@@ -632,11 +666,13 @@
         labelObstacles.push(best);
       } else if (selected && shownLabel && inFrame && !el.inert && !el.hidden) {
         const measured = labelSizes.get(el);
-        const right = left + (measured?.width || (site ? 15 : 20) + p.name.length * 16);
+        const width = measured?.width || (site ? 15 : 20) + p.name.length * 16;
+        const labelLeft = arrangeNames && el.dataset.printSide === "left" ? left + 12 - width : left;
+        const right = labelLeft + width;
         const bottom = top + (measured?.height || (site ? 20 : 34));
         const weight = historyEvent ? 3 : 1;
-        if (right > 0 && bottom > 0 && left < w && top < h) {
-          labelObstacles.push({ left, top, right, bottom, weight });
+        if (right > 0 && bottom > 0 && labelLeft < w && top < h) {
+          labelObstacles.push({ left:labelLeft, top, right, bottom, weight });
         }
       }
     }
@@ -677,7 +713,7 @@
     else if (historyEvent) pin.position(w / 2, h / 2, w, h);
     if (visiblePreview) positionPreview();
     relations.layout();
-    $("scale").textContent = Math.round(zoom * 100) + "%";
+    $("scale").textContent = Math.round(zoom * 100 / (historyEvent ? 1 : openingView().zoom)) + "%";
     $("zoom-in").disabled = zoom >= 3.39;
     $("zoom-out").disabled = zoom <= minimumZoom() + 0.005;
   }
@@ -705,8 +741,19 @@
     };
     anim = requestAnimationFrame(step);
   }
-  function initial() {
-    return w > 700 ? [800, 507] : [796, 495];
+  function openingView() {
+    const aspect = w / h;
+    const wide = Math.max(0, Math.min(1, (aspect - 1.80) / .35));
+    // The printable mainland inside the 1600-unit survey plate spans about 1460 × 910.
+    const fit = Math.min(w * .94 / (1460 * base), h * (.91 - wide * .08) / (910 * verticalBase));
+    return {
+      x:800, y:w <= 700 && aspect < 1 ? 495 : 507 + 25 * wide,
+      zoom:w <= 700 ? fit : 1 + (fit - 1) * wide
+    };
+  }
+  function atOpeningView() {
+    const view = openingView();
+    return Math.abs(cx - view.x) < .001 && Math.abs(cy - view.y) < .001 && Math.abs(zoom - view.zoom) < .00001;
   }
   function minimumZoom() {
     return Math.min(0.68, Math.min(w / (base * geo.width), h / (verticalBase * geo.height)) * 0.92);
@@ -750,7 +797,7 @@
     eraRegions.set(id, {button, line});
   }
   function showHistoricalEvent(event) {
-    if (!exploration) exploration = { cx, cy, zoom, selected, graph:relations.isOpen(),
+    if (!exploration) exploration = { cx, cy, zoom, selected, overview:atOpeningView(), graph:relations.isOpen(),
       record:relations.chosen(), graphRegion:relations.region() };
     if (historyEvent?.id !== event.id) historicalQuery = "";
     historyEvent = event;
@@ -840,17 +887,21 @@
     relations.close(false);
     selectRegion(old?.selected || null);
     if (old?.graph) relations.open(old.graphRegion,null,old.record);
-    if (old) glide(old.cx, old.cy, old.zoom);
+    if (old?.overview) {
+      const view = openingView();
+      glide(view.x, view.y, view.zoom);
+    } else if (old) glide(old.cx, old.cy, old.zoom);
   }
   function resize(paint = true) {
     const first = w === 1;
     const changed = w !== field.clientWidth || h !== field.clientHeight;
+    const frameOverview = first || (changed && !historyEvent && !selected && !anim && atOpeningView());
     w = field.clientWidth;
     h = field.clientHeight;
-    const obliquity = w > 700 ? .79 : .87;
+    const obliquity = w <= 700 && w < h ? .87 : Math.max(.60, .79 - Math.max(0, w / h - 1.78) * .37);
     base = w > 700 ? Math.min(w / 1540, h / 920) : Math.max(.71, Math.min(.95, h / 900));
     verticalBase = base * obliquity;
-    if (first) [cx, cy] = initial();
+    if (frameOverview) ({ x:cx, y:cy, zoom } = openingView());
     if (selected || historyEvent) pin.measure();
     if (paint) draw();
     if (changed && (eraRegions.size || eraPlaces.size>1) && relations.isOpen()) framePlaces(relations.places());
@@ -863,8 +914,8 @@
     }
     relations.close(false);
     selectRegion(null);
-    const [x, y] = initial();
-    glide(x, y, 1);
+    const view = openingView();
+    glide(view.x, view.y, view.zoom);
     toggleLayers(false);
   }
   function setModeTools(historical) {

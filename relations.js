@@ -141,7 +141,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       showOperationRoute?.(content,r,!!period);
       if (!period) {
         const journey = window.createJourneyMap?.(byId,id=>{
-          const hash = "#" + new URLSearchParams({record:id,place:"kjerag"});
+          const hash = "#" + new URLSearchParams({record:id,place:byId.get(id).places[0].region});
           if (!rows.some(row=>row.id===id)) { location.hash = hash; return; }
           const anchorTop = journey.element.getBoundingClientRect().top;
           const keyboard = journey.element.contains(document.activeElement);
@@ -206,6 +206,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       (i===1?'<em>':'<b>')+escape(x)+(i===1?'</em>':'</b>')).join("")+'</div>' : "";
     const picture = r.sceneArt ? '<div class="scene-frame"><img id="relation-scene-image" class="relation-scene'+
       (r.sceneArt.grayscale ? ' memory-scene' : '')+'" src="'+escape(r.sceneArt.image)+'" alt="'+escape(r.sceneArt.alt)+'">'+
+      (r.sceneArt.caption ? '<span class="scene-frame-credit">'+escape(r.sceneArt.caption)+'</span>' : '')+
       '<button type="button" class="scene-magnify" aria-expanded="false" aria-controls="relation-scene-image" aria-label="放大事件画面">'+
       '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">'+
       '<path class="scene-out" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>'+

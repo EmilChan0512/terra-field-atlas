@@ -62,6 +62,10 @@
   function followReadings(notes,pictures,hasJourney,preferred) {
     const view = dialog.querySelector("terra-scenery");
     const image = view.querySelector("image");
+    const credit = document.createElement("span");
+    credit.className = "scenery-credit";
+    credit.hidden = true;
+    view.append(credit);
     let active, frame, jumpPosition;
     const articles = new Map([...pictures.keys()].map(article=>[article.dataset.record,article]));
     const first = articles.has(preferred) ? preferred : articles.keys().next().value;
@@ -91,6 +95,8 @@
         image.setAttribute("href",picture.image);
         view.setAttribute("aria-busy","false");
         view.setAttribute("aria-label",picture.alt);
+        credit.textContent = picture.caption || "";
+        credit.hidden = !picture.caption;
         source.href = art.url;
         source.textContent = art.title+" · 原作场景";
         if (changed && !matchMedia("(prefers-reduced-motion:reduce)").matches)
@@ -98,6 +104,7 @@
       }).catch(()=>{
         if (active !== article || !notes.isConnected) return;
         image.removeAttribute("href");
+        credit.hidden = true;
         view.setAttribute("aria-busy","false");
         view.setAttribute("aria-label",picture.alt+" · 图片未能载入");
         source.href = art.url;

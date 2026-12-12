@@ -71,7 +71,8 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
   display:inline-flex; position:relative; flex-direction:row; align-items:baseline;
   gap:7px; padding:3px 8px 3px 15px; min-width:45px; min-height:18px; white-space:nowrap;
   color:#f5fbfa; text-shadow:none; outline:0; background:rgb(13 31 38 / .94);
-  transition:background-color .17s, color .17s, box-shadow .17s;
+  opacity:1;
+  transition:background-color .17s, color .17s, box-shadow .17s, opacity .14s, visibility 0s;
 }
 #atlas:not(.in-history) #marks .marker[data-place] strong {
   font-size:13px; line-height:1.06; font-weight:650; letter-spacing:.045em; text-decoration:none;
@@ -87,12 +88,27 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 #atlas:not(.in-history) #marks .marker[data-place] .node::after { display:none; }
 #atlas:not(.in-history) #marks .marker.special:not(.active) .node { background:var(--optical-signal); }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) > span { display:none; }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) {
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="dot"]:not(.active,.rel-linked,.over,:hover,:focus-visible) > span {
+  position:absolute; left:0; opacity:0; visibility:hidden; pointer-events:none;
+  transition-delay:0s,0s,0s,0s,.14s;
+}
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="dot"]:not(.active,.rel-linked,.over,:hover,:focus-visible) {
   width:13px; min-width:13px;
 }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) .node {
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="dot"]:not(.active,.rel-linked,.over,:hover,:focus-visible) .node {
   background:#283f47; outline:1px solid #e3f1ed;
+}
+#atlas #marks.compact-names .marker:where([data-print-side="left"],[data-print-side="right"]):not(.active,.rel-linked) {
+  z-index:1;
+}
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="left"]:not(.active) {
+  translate:calc(12px - 100%) 0;
+}
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="left"]:not(.active) > span {
+  padding-inline:8px 15px;
+}
+#atlas:not(.in-history) #marks.compact-names .marker[data-print-side="left"]:not(.active) .node {
+  inset-inline:auto 4px;
 }
 #atlas:not(.in-history) #marks .marker.rel-linked { z-index:2; }
 #atlas:not(.in-history) #marks .marker:is(.over,:hover,:focus-visible,.wire-hot) { z-index:4; }
@@ -342,6 +358,7 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
   .archive-rail .rail-icon { width:35px; }
   #atlas:not(.in-history) #marks .marker[data-place] strong { font-size:12px; }
   #atlas:not(.in-history) #marks .marker[data-place]:not(.active) > span { min-height:17px; padding:3px 6px 3px 13px; }
+  #atlas:not(.in-history) #marks.compact-names .marker[data-print-side="left"]:not(.active) > span { padding-inline:6px 13px; }
   #chronometer button.ct-date {
     font-size:14px; line-height:1.2; white-space:normal; text-overflow:clip; overflow-wrap:anywhere;
   }
@@ -349,4 +366,10 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 @media (prefers-reduced-motion:reduce) {
   .signature-plate, #atlas #marks .marker[data-place] > span { transition:none !important; }
   .atlas-mast .map-signature:is(:hover,:focus-visible) .signature-plate { translate:none; }
+}
+
+.scene-frame-credit {display:none;}
+.scene-frame:is(:hover,:focus-within) .scene-frame-credit,.viewing-scene .scene-frame-credit {
+  display:block; position:absolute; left:4px; bottom:4px; max-width:calc(100% - 8px);
+  background:#18313bed; padding:2px 6px; color:#eef4e6; font:500 12px/1.4 var(--sans); pointer-events:none;
 }

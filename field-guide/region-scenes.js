@@ -22,7 +22,8 @@
     ["siracusa","note:new-volsinii-courthouse-alley","新沃尔西尼法院旁的夜巷","法院旁的夜巷","alley"],
     ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"],
     ["siesta","note:siesta-old-site-distance","新汐斯塔 · 迁城之后","迁城之后","avenue"],
-    ["kjerag","note:kjerag-platform-three","谢拉格 · 银心湖列车","银心湖列车","avenue"]
+    ["kjerag","note:kjerag-platform-three","谢拉格 · 银心湖列车","银心湖列车","avenue"],
+    ["rim-billiton","note:rim-billiton-greenmeadow-checkpoint","雷姆必拓 · 去咧嘴谷","去咧嘴谷","avenue"]
   ]) {
     const record = window.TERRA_KNOWLEDGE.records.find(entry => entry.id === recordId);
     const art = record?.refs.map(ref => window.TERRA_KNOWLEDGE.sources[ref]).find(s => s.assetUrl);
@@ -34,20 +35,25 @@
     const dated = record.times.find(time=>Number.isInteger(time.year));
     if (dated) Object.assign(scenes[region],{period:"#"+link, date:dated.raw});
   }
-  if (scenes.kjerag) {
-    scenes.kjerag.followArtwork = true;
-    scenes.kjerag.journey = true;
-    scenes.kjerag.readings = [
+  const walks = {
+    kjerag:[
       ["platform-three","三号站台换乘"],["silverheart-express","银心湖直达车"],["silverheart-arrival","抵达银心湖"],
       ["statue-prayer","湖心岛上的祈愿"],["lakeside-fire","湖边篝火"]
-    ].map(([key,title])=>({record:"note:kjerag-"+key,region:"kjerag",title}));
-  }
-  if (scenes.siesta) {
-    scenes.siesta.followArtwork = true;
-    scenes.siesta.readings = [
+    ],
+    siesta:[
       ["old-site-distance","从这里望向火山"],["visitors-map","雪雉的旅游地图"],
       ["waterpark-wish","埃尼斯想建的乐园"],["robin-coffee","凯勒记得的咖啡店"],["repaired-sign","纯白火山的灯牌"]
-    ].map(([key,title])=>({record:"note:siesta-"+key,region:"siesta",title}));
+    ],
+    "rim-billiton":[
+      ["greenmeadow-checkpoint","格林梅多关口"],["salvaged-platform","旧地块的新去处"],
+      ["catastrophe-corridor","石棉指认的险地"],["wilderness-supper","荒野晚餐"],
+      ["valley-lookout","高地折返"],["steel-carrot-reunion","钢铁萝卜城重逢"]
+    ]
+  };
+  for (const [region,entries] of Object.entries(walks)) {
+    if (!scenes[region]) continue;
+    const readings = entries.map(([key,title])=>({record:"note:"+region+"-"+key,region,title}));
+    Object.assign(scenes[region],{followArtwork:true,journey:region!=="siesta",readings});
   }
   const depth = [.04,.15,.31,.46,.54,.73,1];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
