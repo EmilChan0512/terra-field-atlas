@@ -200,13 +200,22 @@ window.createMapRelations = function createMapRelations({library, project, focus
         (s.assetUrl ? '<a href="'+escape(s.assetUrl)+'" target="_blank" rel="noopener">游戏美术资源镜像 ↗</a>' : '')+
         (s.officialUrl ? '<a href="'+escape(s.officialUrl)+'" target="_blank" rel="noopener">'+escape(s.officialRole)+'</a>' : '');
     }).join("");
-    const inSupplement = r.id.startsWith("note:") || (r.id.startsWith("evt:") && r.refs?.some(id=>!id.startsWith("orig:")));
+    const traces = (r.entities || []).filter(id=>id.startsWith("doc:") && byId.has(id)).map(id=>{
+      const title = period ? "在自由探索追踪这份日志" : "追踪"+byId.get(id).title;
+      return '<a class="document-trace" href="#'+new URLSearchParams({record:id})+'">'+escape(title)+'</a>';
+    }).join("");
+    const inSupplement = r.id.startsWith("doc:") || r.id.startsWith("note:") || (r.id.startsWith("evt:") && r.refs?.some(id=>!id.startsWith("orig:")));
     const catalogue = inSupplement ? '<a href="references/originals.html#'+encodeURIComponent(r.id)+'">末辑 · 本条出处</a>' : "";
     const facts = r.endpoints ? '<div class="relation-triple">'+r.endpoints.map((x,i)=>
       (i===1?'<em>':'<b>')+escape(x)+(i===1?'</em>':'</b>')).join("")+'</div>' : "";
+    const excerpt = !r.sceneArt && r.sceneText;
+    const passage = excerpt && kb.sources[excerpt.ref];
+    const quoted = passage ? '<blockquote class="scene-excerpt" cite="'+escape(passage.url)+'">'+
+      '<p>'+escape(excerpt.text)+'</p><cite><a href="'+escape(passage.url)+'" target="_blank" rel="noopener" aria-label="'+
+      escape([excerpt.kind,passage.publisher,passage.title,passage.locator].join(" · "))+'">'+
+      escape(excerpt.kind+" · "+passage.locator.split("，").at(-1))+' ↗</a></cite></blockquote>' : "";
     const picture = r.sceneArt ? '<div class="scene-frame"><img id="relation-scene-image" class="relation-scene'+
       (r.sceneArt.grayscale ? ' memory-scene' : '')+'" src="'+escape(r.sceneArt.image)+'" alt="'+escape(r.sceneArt.alt)+'">'+
-      (r.sceneArt.caption ? '<span class="scene-frame-credit">'+escape(r.sceneArt.caption)+'</span>' : '')+
       '<button type="button" class="scene-magnify" aria-expanded="false" aria-controls="relation-scene-image" aria-label="放大事件画面">'+
       '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">'+
       '<path class="scene-out" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>'+
@@ -217,9 +226,9 @@ window.createMapRelations = function createMapRelations({library, project, focus
       '<button type="button" class="relation-close" aria-label="收起地图关系">×</button></div>' : '';
     content.innerHTML = heading + (r.kind && (!solo || r.id !== period.id) ? '<small class="relation-kind">'+escape(r.kind)+'</small>' : '') +
       '<h3>'+escape(r.title)+'</h3>' + facts + '<div class="relation-tags">'+tags+entityLinks+'</div>' +
-      picture +
+      (picture || quoted) +
       '<p>'+escape(r.text)+'</p>' + (!period && knownTime(r.id) ? '<button class="relation-date" data-time="'+escape(r.id)+
-      '" type="button">'+escape(when)+' · 在时间轴定位</button>' : "") + sameSite +
+      '" type="button">'+escape(when)+' · 在时间轴定位</button>' : "") + sameSite + traces +
       '<details class="relation-evidence"><summary>原作出处'+(citations.length>1?' · '+citations.length:'')+'</summary>'+provenance+catalogue+'</details>' +
       (!period ? '<div class="relation-book-links">'+library.relatedLinks(r)+'</div>' : "") +
       (!period && region ? '<button type="button" class="relation-archive" data-archive>完整地区档案</button>' : "");
@@ -294,7 +303,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
         control.dataset.wire=p.region;
         control.setAttribute("role","button");
         control.setAttribute("tabindex","0");
-        control.setAttribute("aria-label",role+scope+"，聚焦"+(areaName || p.name));
+        control.setAttribute("aria-label",role+scope+(p.targetRecord ? "，阅读场记" : "，聚焦"+(areaName || p.name)));
         marker?.setAttribute("aria-describedby",hint.id);
         hit.setAttribute("class","wire-stroke-hit");
         endHit.setAttribute("r","15");
@@ -326,11 +335,16 @@ window.createMapRelations = function createMapRelations({library, project, focus
   field.addEventListener("pointerout",hoverRoute);
   field.addEventListener("focusin",e=>{focusedRoute=routeAt(e.target);paintRouteState();});
   field.addEventListener("focusout",e=>{focusedRoute=routeAt(e.relatedTarget);paintRouteState();});
+  function followPlace(id) {
+    const target = !period && chosen.places.find(p=>p.region===id && p.targetRecord)?.targetRecord;
+    if (target) location.hash = new URLSearchParams({record:target,place:id}).toString();
+    else focusPlace(id,chosen.id,{isolate:true});
+  }
   function activateRoute(e) {
     const id=e.target.closest("[data-wire]")?.dataset.wire;
     if (!routes.has(id) || !chosen) return;
     e.stopPropagation();
-    focusPlace(id,chosen.id,{isolate:true});
+    followPlace(id);
   }
   // Touch browsers may send only pointer events to a stroked SVG path. Follow a stationary
   // primary tap on release, and leave the shared map gesture untouched throughout a drag.
@@ -350,7 +364,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
     paintRouteState();
     if (chosen && routeAt(e.target)===start.id && !field.classList.contains("is-dragging") &&
         Math.hypot(e.clientX-start.x,e.clientY-start.y)<=4)
-      focusPlace(start.id,chosen.id,{isolate:true});
+      followPlace(start.id);
   });
   window.addEventListener("pointercancel",()=>{
     if (touchStart) {touchStart=null;hoveredRoute="";paintRouteState();}
@@ -528,7 +542,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       return;
     }
     if (b.dataset.time) return visitTime(b.dataset.time);
-    if (b.dataset.where) return focusPlace(b.dataset.where,chosen.id,{isolate:true});
+    if (b.dataset.where) return followPlace(b.dataset.where);
     if (b.dataset.entity) return refresh(null,null,chosen.id,b.dataset.entity);
     if (b.hasAttribute("data-archive")) readArchive(region);
   });

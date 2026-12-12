@@ -208,10 +208,18 @@
     const xs=positions.map(p=>p.x), ys=positions.map(p=>p.y);
     const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
     const compact=w<760;
+    const dock = relations.isOpen() && document.querySelector(".relation-dock");
+    const belowMap = compact && positions.length>1 && dock && dock.offsetLeft<w/2;
+    // Leave room to touch a length of wire between the lowest place name and the reading sheet.
+    const rail = document.querySelector(".archive-rail");
+    const railBottom = belowMap && rail.offsetTop<h/3 ? rail.offsetTop+rail.offsetHeight : 0;
+    const top = belowMap ? Math.max(railBottom,document.querySelector(".atlas-mast").offsetHeight)+12 : 0;
+    const bottom = belowMap ? Math.max(top+30,dock.offsetTop-60) : h;
+    const height = belowMap ? bottom-top : h*(compact ? .21 : .51);
     const z = Math.max(minimumZoom(),Math.min(zoom,w*(compact ? .64 : .48)/(base*Math.max(1,x1-x0)),
-      h*(compact ? .21 : .51)/(verticalBase*Math.max(1,y1-y0))));
+      height/(verticalBase*Math.max(1,y1-y0))));
     const screenX = compact && positions.length > 1 ? w/2 : compact ? w*.33 : w*.34;
-    const screenY = compact ? h*.285 : h/2;
+    const screenY = belowMap ? (top+bottom)/2 : compact ? h*.285 : h/2;
     glide((x0+x1)/2+(w/2-screenX)/(base*z),(y0+y1)/2+(h/2-screenY)/(verticalBase*z),z);
   }
   function regionSeries(id) {
@@ -603,7 +611,8 @@
     const ratio = window.devicePixelRatio || 1;
     const snap = (n) => Math.round(n * ratio) / ratio;
     // A bottom sheet can leave the visible half of the map above the camera's geometric centre.
-    const spareX=eraPlaces.size>1 ? w/(2*scale) : 0, spareY=eraPlaces.size>1 ? h/(2*scaleY) : 0;
+    const framedGroup = eraPlaces.size>1 || (relations.isOpen() && atlas.classList.contains("cross-region"));
+    const spareX=framedGroup ? w/(2*scale) : 0, spareY=framedGroup ? h/(2*scaleY) : 0;
     cx = Math.max(-spareX, Math.min(geo.width+spareX, cx));
     cy = Math.max(-spareY, Math.min(geo.height+spareY, cy));
     terrain.render({

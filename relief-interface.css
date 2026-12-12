@@ -140,6 +140,22 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 #region-pin:not(.event-pin) .pin-sheet { min-height:49px; }
 #region-pin:not(.event-pin) #pin-title { font-size:20px; }
+.event-pin:not(.text-scene) #pin-card { --roll:-1.8deg; --yaw:-6deg; --lift:-.5deg; }
+.event-pin:not(.text-scene) #pin-card[data-side="left"] { --roll:1.8deg; --yaw:6deg; --lift:.5deg; }
+.event-pin:not(.text-scene) .pin-sheet { min-height:68px; }
+.event-pin #pin-photo { width:72px; height:44px; margin-left:13px; }
+.event-pin:not(.text-scene) .pin-caption { padding:8px 63px 8px 11px; }
+.event-pin:has(#pin-photo:not([hidden])):has(~ #chronometer[data-open="true"]) #pin-date { display:none; }
+@media (pointer:coarse) {
+  #region-pin #pin-close { width:44px; }
+  .event-pin #dossier-open { padding-right:48px; }
+  #region-pin.scenic-pin .pin-caption { min-height:45px; }
+  #region-pin.scenic-pin :is(#pin-close,#dossier-open) { height:45px; }
+  #region-pin.scenic-pin #dossier-open { right:44px; }
+  #region-pin.scenic-pin #dossier-open::before { content:none; }
+  #region-pin:not(.event-pin,.scenic-pin) .pin-sheet { min-height:58px; }
+  #region-pin:not(.event-pin,.scenic-pin) #pin-clue { top:calc(50% + 2px); }
+}
 
 /* Shape the glass itself; the text and projected map coordinates stay level. */
 #map-relations { --plate-glint:#b7dce4; --plate-shadow:rgb(8 28 37 / .82); }

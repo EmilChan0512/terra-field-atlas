@@ -58,8 +58,10 @@ window.createRegionPin = function createRegionPin() {
     document.getElementById("pin-title").textContent = event?.title || record.name;
     date.hidden = !event;
     date.textContent = event?.date || "";
-    clue.hidden = !!event;
-    clue.textContent = record.clue || "";
+    const excerpt = !art && event?.sceneText;
+    root.classList.toggle("text-scene",!!excerpt);
+    clue.hidden = !!event && !excerpt;
+    clue.textContent = excerpt ? excerpt.kind+"　“"+excerpt.text+"”" : event ? "" : record.clue || "";
     photo.hidden = !event || !art;
     const scene = !event && window.atlasScenery.get(place.id);
     scenery.hidden = !scene;
@@ -85,7 +87,8 @@ window.createRegionPin = function createRegionPin() {
       photo.alt = "";
     }
     action.setAttribute("aria-label", event ? "查阅历史事件" : "查阅地区档案");
-    action.setAttribute("aria-describedby", event ? "pin-date pin-title" : "pin-title pin-clue");
+    const description = event ? "pin-date pin-title" : "pin-title";
+    action.setAttribute("aria-describedby", description+(!clue.hidden ? " pin-clue" : ""));
     closeButton.setAttribute("aria-label", event ? "收起事件卡片" : "收起地区卡片");
     card.dataset.region = place.id;
     resetTilt();
@@ -111,6 +114,27 @@ window.createRegionPin = function createRegionPin() {
     return rects.reduce((sum, r) => sum +
       Math.max(0, Math.min(right, r.right + 4) - Math.max(left, r.left - 4)) *
       Math.max(0, Math.min(bottom, r.bottom + 4) - Math.max(top, r.top - 4)) * (r.weight ?? 1), 0);
+  }
+  function hinge(x, y, left, top, side) {
+    if (x >= left && x <= left + width) return {
+      x:clamp(x + 18 * side, left + 14, left + width - 14),
+      y:y < top ? top : top + height
+    };
+    return {x:x < left ? left : left + width, y:top + height / 2};
+  }
+  function leaderCost(x, y, end, rects) {
+    const dx = end.x - x, dy = end.y - y, length = Math.hypot(dx, dy);
+    let cost = length * .15;
+    for (const r of rects) {
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) continue;
+      // Clip the segment to each printed name. A near miss costs nothing.
+      const ax = (r.left - 2 - x) / (dx || 1e-9), bx = (r.right + 2 - x) / (dx || 1e-9);
+      const ay = (r.top - 2 - y) / (dy || 1e-9), by = (r.bottom + 2 - y) / (dy || 1e-9);
+      const enter = Math.max(0, Math.min(ax,bx), Math.min(ay,by));
+      const leave = Math.min(1, Math.max(ax,bx), Math.max(ay,by));
+      if (leave > enter) cost += (18 + (leave-enter)*length) * (r.weight ?? 1);
+    }
+    return cost;
   }
   function position(x, y, w, h, subjects = []) {
     if (root.hidden) return;
@@ -139,7 +163,8 @@ window.createRegionPin = function createRegionPin() {
           const left = clamp(idealX, margin, w - width - margin);
           const top = clamp(idealY, margin, h - height - margin);
           const coversPoint = x > left - 9 && x < left + width + 9 && y > top - 9 && y < top + height + 9;
-          const score = Math.abs(idealX - left) + Math.abs(idealY - top) +
+          const joint = hinge(x,y,left,top,side);
+          const score = leaderCost(x,y,joint,rects) + Math.abs(idealX - left) + Math.abs(idealY - top) +
             Math.abs(slide) * .18 + rise * .6 + overlap(left, top, side, rects) * .18 +
             (coversPoint ? 1500 : 0) + (above ? 0 : 9) + (side === 1 ? 0 : 4) +
             (corner && (corner.side !== side || corner.above !== above) ? 16 : 0);
@@ -153,12 +178,8 @@ window.createRegionPin = function createRegionPin() {
     card.style.left = left + "px";
     card.style.top = top + "px";
     // Both glass transforms pivot on this edge, so even a tilted face meets the line.
-    let jointX = x < left ? 0 : width;
-    let jointY = height / 2;
-    if (x >= left && x <= left + width) {
-      jointX = clamp(x - left + 18 * best.side, 14, width - 14);
-      jointY = y < top ? 0 : height;
-    }
+    const joint = hinge(x,y,left,top,best.side);
+    const jointX = joint.x - left, jointY = joint.y - top;
     card.style.setProperty("--pivot", jointX + "px " + jointY + "px");
     leader.setAttribute("d", "M" + snap(x) + " " + snap(y) + "L" + snap(left + jointX) + " " + snap(top + jointY));
     return {x:snap(left+jointX), y:snap(top+jointY)};

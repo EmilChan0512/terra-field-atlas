@@ -48,7 +48,7 @@
   const kb = window.TERRA_KNOWLEDGE;
   const notes = document.getElementById("editorial-captions");
   // Imported official evidence already has individual cards earlier in this catalogue.
-  const additions = kb.records.filter(r => r.id.startsWith("note:") ||
+  const additions = kb.records.filter(r => r.id.startsWith("doc:") || r.id.startsWith("note:") ||
     (r.id.startsWith("evt:") && r.refs.some(ref => !ref.startsWith("orig:"))));
   for (const row of additions) {
     const li = document.createElement("li");
