@@ -1,0 +1,52 @@
+.operation-route {
+  margin: 9px 0 6px; padding: 5px 0 0;
+  border-block-start: 1px solid #adcacf59;
+}
+.operation-caption {
+  display: flex; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; align-items: baseline;
+  color: #c0d4d7; font: 500 12px/1.4 var(--sans);
+}
+.operation-caption strong { color: #e0e9d7; font-weight: 650; }
+.operation-caption span { font-variant-numeric: tabular-nums; }
+.operation-stations {
+  display: flex; position: relative; overflow-x: auto; padding: 2px 0;
+  overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #9ebdb060 transparent;
+  -webkit-mask-image: linear-gradient(90deg,transparent,#000 7px,#000 calc(100% - 7px),transparent);
+  mask-image: linear-gradient(90deg,transparent,#000 7px,#000 calc(100% - 7px),transparent);
+}
+.operation-stations a {
+  flex: 1 0 auto; position: relative; padding: 13px 7px 4px;
+  color: #c0d2d3; font: 600 13px/1.4 var(--sans); text-decoration: none; text-align: center;
+  transition: color 160ms, background-color 160ms;
+}
+.operation-stations a::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 8px;
+  height: 1px; background: #8eafb2a6; pointer-events: none;
+}
+.operation-stations a:first-child::before { left: 50%; }
+.operation-stations a:last-child::before { right: 50%; }
+.operation-stations a::after,.operation-entry::before {
+  content: ""; width: 5px; height: 5px; box-sizing: border-box;
+  border: 1px solid currentColor; background: #253f49; transform: rotate(45deg);
+}
+.operation-stations a::after {
+  position: absolute; top: 6px; left: calc(50% - 2px);
+  transition: transform 160ms, background-color 160ms;
+}
+.operation-stations a:is(:hover,:focus-visible,[aria-current="step"]),.operation-entry:hover { color: #e7ef9c; }
+.operation-stations a[aria-current="step"]::after {
+  background: currentColor; transform: rotate(45deg) scale(1.4);
+}
+.operation-stations a:focus-visible,.operation-entry:focus-visible { outline: 1px solid #e7ef9c; outline-offset: -1px; }
+.operation-entry {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 2px; margin: 2px 0;
+  border-bottom: 1px solid #adcacf69; color: #cadcdc; font: 600 13px/1.4 var(--sans);
+  text-decoration: none; transition: color 160ms, border-color 160ms;
+}
+@media (pointer: coarse) {
+  .operation-stations a,.operation-entry { min-height: 44px; box-sizing: border-box; }
+  .operation-stations a { padding-top: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .operation-stations a,.operation-stations a::after,.operation-entry { transition: none; }
+}

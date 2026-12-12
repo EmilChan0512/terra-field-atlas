@@ -12,6 +12,7 @@
     notes.className = "city-notes";
     notes.setAttribute("aria-label","街巷场记");
     const kb = window.TERRA_KNOWLEDGE;
+    const pictures = new Map();
     for (const entry of scene.readings) {
       const row = kb.records.find(item=>item.id === entry.record);
       if (!row) continue;
@@ -22,7 +23,7 @@
       const place = row.places.find(place=>place.region === region);
       caption.textContent = clock
         ? [clock.hour,clock.minute].map(part=>String(part).padStart(2,"0")).join(":")+" · 年份未定"
-        : place.role+" · "+place.name;
+        : scene.followArtwork ? row.times[0]?.raw : place.role+" · "+place.name;
       const heading = document.createElement("h2");
       const link = document.createElement("a");
       link.href = "#"+new URLSearchParams({record:row.id,place:entry.region});
@@ -33,7 +34,7 @@
       });
       heading.append(link);
       const copy = document.createElement("p");
-      copy.textContent = entry.body;
+      copy.textContent = entry.body || row.text;
       const details = document.createElement("details");
       const summary = document.createElement("summary");
       summary.textContent = "原作出处";
@@ -49,8 +50,63 @@
       }
       article.append(caption,heading,copy,details);
       notes.append(article);
+      if (scene.followArtwork && row.sceneArt) {
+        const art = [...refs.values()].find(item=>item.assetUrl);
+        if (art) pictures.set(article,{art,picture:row.sceneArt});
+      }
     }
     dialog.append(notes);
+    if (pictures.size) followReadings(notes,pictures);
+  }
+  function followReadings(notes,pictures) {
+    const view = dialog.querySelector("terra-scenery");
+    const image = view.querySelector("image");
+    let active, frame;
+    function select(article) {
+      if (!pictures.has(article) || active === article) return;
+      active?.removeAttribute("data-current");
+      active = article;
+      article.setAttribute("data-current","");
+      const {art,picture} = pictures.get(article);
+      view.setAttribute("aria-busy","true");
+      const loaded = new Image();
+      loaded.src = picture.image;
+      loaded.decode().then(()=>{
+        if (active !== article || !notes.isConnected) return;
+        const changed = image.getAttribute("href") !== picture.image;
+        image.setAttribute("href",picture.image);
+        view.setAttribute("aria-busy","false");
+        view.setAttribute("aria-label",picture.alt);
+        source.href = art.url;
+        source.textContent = art.title+" · 原作场景";
+        if (changed && !matchMedia("(prefers-reduced-motion:reduce)").matches)
+          view.animate([{opacity:.65},{opacity:1}],{duration:210,easing:"ease-out"});
+      }).catch(()=>{
+        if (active !== article || !notes.isConnected) return;
+        image.removeAttribute("href");
+        view.setAttribute("aria-busy","false");
+        view.setAttribute("aria-label",picture.alt+" · 图片未能载入");
+        source.href = art.url;
+        source.textContent = "查看原作场景";
+      });
+    }
+    function followScroll() {
+      frame = 0;
+      if (!notes.isConnected) return;
+      const items = [...pictures.keys()];
+      if (notes.scrollTop + notes.clientHeight >= notes.scrollHeight - 2)
+        return select(items.at(-1));
+      const readingLine = notes.getBoundingClientRect().top + notes.clientHeight * .35;
+      select(items.find(item=>item.getBoundingClientRect().bottom > readingLine) || items.at(-1));
+    }
+    notes.addEventListener("scroll",()=>{
+      if (!frame) frame = requestAnimationFrame(followScroll);
+    },{passive:true});
+    notes.addEventListener("focusin",event=>{
+      cancelAnimationFrame(frame); frame = 0;
+      select(event.target.closest("article"));
+    });
+    select(notes.firstElementChild);
   }
   function dismiss() {
     if (leaving || !dialog.open) return;
@@ -81,6 +137,7 @@
     }
     dialog.classList.toggle("scene-dialog",!!scene);
     dialog.classList.toggle("with-readings",!!scene?.readings);
+    dialog.classList.toggle("reading-walk",!!scene?.followArtwork);
     if (scene && !scene.frame) {
       dialog.append(window.atlasScenery.view(region,true));
     } else {

@@ -20,7 +20,8 @@
   // The same script entry supplies the scenery, the dated map stop and its citation.
   for (const [region, recordId, title, name, profile] of [
     ["siracusa","note:new-volsinii-courthouse-alley","新沃尔西尼法院旁的夜巷","法院旁的夜巷","alley"],
-    ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"]
+    ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"],
+    ["siesta","note:siesta-old-site-distance","新汐斯塔 · 迁城之后","迁城之后","avenue"]
   ]) {
     const record = window.TERRA_KNOWLEDGE.records.find(entry => entry.id === recordId);
     const art = record?.refs.map(ref => window.TERRA_KNOWLEDGE.sources[ref]).find(s => s.assetUrl);
@@ -28,7 +29,16 @@
     const link = new URLSearchParams({period:recordId});
     if (record.siteId) link.set("site",record.siteId);
     scenes[region] = {title, name, profile, image:record.sceneArt.image, width:896, height:504,
-      url:art.url, sourceLabel:art.title+" · 原作场景", period:"#"+link, date:record.times[0].raw};
+      url:art.url, sourceLabel:art.title+" · 原作场景"};
+    const dated = record.times.find(time=>Number.isInteger(time.year));
+    if (dated) Object.assign(scenes[region],{period:"#"+link, date:dated.raw});
+  }
+  if (scenes.siesta) {
+    scenes.siesta.followArtwork = true;
+    scenes.siesta.readings = [
+      ["old-site-distance","从这里望向火山"],["visitors-map","雪雉的旅游地图"],
+      ["waterpark-wish","埃尼斯想建的乐园"],["robin-coffee","凯勒记得的咖啡店"],["repaired-sign","纯白火山的灯牌"]
+    ].map(([key,title])=>({record:"note:siesta-"+key,region:"siesta",title}));
   }
   const depth = [.04,.15,.31,.46,.54,.73,1];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");

@@ -5,6 +5,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
   const atlas = document.getElementById("atlas");
   const kb = window.TERRA_KNOWLEDGE;
   const byId = new Map(kb.records.map(r => [r.id, r]));
+  const showOperationRoute = window.createOperationRoute?.(root,byId);
   const timeline = window.ATLAS_TIMELINE;
   const scopes = window.ATLAS_HISTORY_SCOPE;
   const escape = value => String(value ?? "").replace(/[&<>"']/g, c =>
@@ -135,7 +136,10 @@ window.createMapRelations = function createMapRelations({library, project, focus
     const r = chosen;
     dock.classList.remove("viewing-scene");
     if (r.shelf || r.book) content.innerHTML = library.reading(r);
-    else paintFact(r);
+    else {
+      paintFact(r);
+      showOperationRoute?.(content,r,!!period);
+    }
     const header = root.classList.contains("single-scene") ? content.querySelector(".scene-heading") : root.querySelector(".relation-branch header");
     if (header && chronicle.parentElement !== header) header.insertBefore(chronicle,header.querySelector(".relation-close"));
     leaf.scrollTop = 0;

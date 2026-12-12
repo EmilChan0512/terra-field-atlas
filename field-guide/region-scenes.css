@@ -120,3 +120,18 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
   #field-guide-dialog.with-readings[open] {grid-template-columns:minmax(0,1.4fr) minmax(200px,1fr);}
 }
 @media(prefers-reduced-motion:reduce) {.city-notes h2 a {transition:none;}}
+
+#field-guide-dialog.reading-walk[open] {height:min(76dvh,575px);}
+.reading-walk > terra-scenery {height:100%; min-height:0; max-height:none;}
+.reading-walk .city-notes article {position:relative;}
+.reading-walk .city-notes article::before {
+  content:""; position:absolute; left:-13px; top:19px; width:2px; height:1em;
+  background:#dfeb99; transform:scaleY(0); transition:transform .2s ease;
+}
+.reading-walk .city-notes article[data-current]::before {transform:scaleY(1);}
+@media (max-width:700px) and (min-height:470px) {
+  #field-guide-dialog.reading-walk[open] {
+    height:min(90dvh,740px); grid-template-rows:auto min(29dvh,54vw) minmax(0,1fr);
+  }
+}
+@media(prefers-reduced-motion:reduce) {.reading-walk .city-notes article::before {transition:none;}}

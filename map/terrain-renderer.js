@@ -101,6 +101,15 @@
 
   function create(canvas) {
     const ctx = canvas.getContext("2d", { alpha: true });
+    // P02 at 03:29 lights the relief from the east. Keep the light fixed to the plate
+    // so the overview and every native tile pick up the same colour at a map point.
+    const daylight = ctx?.createLinearGradient(0, 0, 466, 1382);
+    if (daylight) {
+      daylight.addColorStop(0, "#22322e");
+      daylight.addColorStop(.35, "#695950");
+      daylight.addColorStop(.65, "#a5a49a");
+      daylight.addColorStop(1, "#c2b7ab");
+    }
     const images = new Map();
     const previews = new Map();
     const budget = 96 * 1024 * 1024;
@@ -243,6 +252,14 @@
         ctx.fillStyle = sea;
         ctx.fillRect(-ox / sx - 1, -oy / sy - 1, backingWidth / sx + 2, backingHeight / sy + 2);
         ctx.globalCompositeOperation = "source-over";
+      }
+      if (palette === "film") {
+        ctx.save();
+        ctx.globalCompositeOperation = "color-dodge";
+        ctx.globalAlpha = .55;
+        ctx.fillStyle = daylight;
+        ctx.fillRect(-ox / sx - 1, -oy / sy - 1, backingWidth / sx + 2, backingHeight / sy + 2);
+        ctx.restore();
       }
       pending = wanted.filter((tile) => !images.get(tile.key)?.ready);
       trimCache();
