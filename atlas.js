@@ -815,7 +815,7 @@
     if (old?.graph) relations.open(old.graphRegion,null,old.record);
     if (old) glide(old.cx, old.cy, old.zoom);
   }
-  function resize() {
+  function resize(paint = true) {
     const first = w === 1;
     const changed = w !== field.clientWidth || h !== field.clientHeight;
     w = field.clientWidth;
@@ -825,7 +825,7 @@
     verticalBase = base * obliquity;
     if (first) [cx, cy] = initial();
     if (selected || historyEvent) pin.measure();
-    draw();
+    if (paint) draw();
     if (changed && (eraRegions.size || eraPlaces.size>1) && relations.isOpen()) framePlaces(relations.places());
     else if (changed && eraPlaces.size>1) frameHistoricalGroup(geographicExtent([...eraPlaces.values()]));
   }
@@ -1841,8 +1841,6 @@
       onInspect: event => openPanel("history", event.id),
     });
   refreshLayers();
-  resize();
-  new ResizeObserver(resize).observe(field);
   function openMapLink() {
     const link = new URLSearchParams(location.hash.slice(1));
     const requested = link.get("place");
@@ -1884,8 +1882,14 @@
     if (stack.length) closePanel(apply); else apply();
   }
   window.addEventListener("hashchange",openMapLink);
-  // On a cold mobile load the reading sheet and viewport may still have their
-  // unstyled sizes when deferred scripts run. Frame the link after layout settles.
-  if (document.readyState === "complete") openMapLink();
-  else window.addEventListener("load", () => { resize(); openMapLink(); }, { once:true });
+  function initializeMap() {
+    const period = new URLSearchParams(location.hash.slice(1)).get("period");
+    const startsInHistory = chrono && period && events.some(event => event.id === period);
+    // Measure with the final styles. Opening the period paints its own terrain.
+    resize(!startsInHistory);
+    openMapLink();
+    new ResizeObserver(() => resize()).observe(field);
+  }
+  if (document.readyState === "complete") initializeMap();
+  else document.addEventListener("DOMContentLoaded", initializeMap, {once:true});
 })();
