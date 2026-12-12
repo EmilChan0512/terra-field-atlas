@@ -7,6 +7,51 @@
   const period = dialog.querySelector(".scene-period");
   let opener;
   let leaving;
+  function showReadings(scene, region) {
+    const notes = document.createElement("section");
+    notes.className = "city-notes";
+    notes.setAttribute("aria-label","街巷场记");
+    const kb = window.TERRA_KNOWLEDGE;
+    for (const entry of scene.readings) {
+      const row = kb.records.find(item=>item.id === entry.record);
+      if (!row) continue;
+      const article = document.createElement("article");
+      article.setAttribute("aria-label",entry.title);
+      const caption = document.createElement("small");
+      const clock = row.times.find(time=>time.clock)?.clock;
+      const place = row.places.find(place=>place.region === region);
+      caption.textContent = clock
+        ? [clock.hour,clock.minute].map(part=>String(part).padStart(2,"0")).join(":")+" · 年份未定"
+        : place.role+" · "+place.name;
+      const heading = document.createElement("h2");
+      const link = document.createElement("a");
+      link.href = "#"+new URLSearchParams({record:row.id,place:entry.region});
+      link.textContent = entry.title;
+      link.addEventListener("click",event=>{
+        if (link.hash === location.hash && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+          dismiss();
+      });
+      heading.append(link);
+      const copy = document.createElement("p");
+      copy.textContent = entry.body;
+      const details = document.createElement("details");
+      const summary = document.createElement("summary");
+      summary.textContent = "原作出处";
+      details.append(summary);
+      const refs = new Map(row.refs.map(id=>kb.sources[id]).map(item=>[item.url,item]));
+      for (const ref of refs.values()) {
+        const sourceLink = document.createElement("a");
+        sourceLink.href = ref.url;
+        sourceLink.target = "_blank";
+        sourceLink.rel = "noopener";
+        sourceLink.textContent = ref.title.replace("《明日方舟》国服客户端 · ","")+" · "+ref.locator;
+        details.append(sourceLink);
+      }
+      article.append(caption,heading,copy,details);
+      notes.append(article);
+    }
+    dialog.append(notes);
+  }
   function dismiss() {
     if (leaving || !dialog.open) return;
     if (!dialog.classList.contains("scene-dialog") || matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
@@ -35,6 +80,7 @@
       source.textContent=scene.sourceLabel || scene.film+" · 原片";
     }
     dialog.classList.toggle("scene-dialog",!!scene);
+    dialog.classList.toggle("with-readings",!!scene?.readings);
     if (scene && !scene.frame) {
       dialog.append(window.atlasScenery.view(region,true));
     } else {
@@ -44,6 +90,7 @@
       frame.src = scene?.frame || entry.getAttribute("href") || entry.dataset.fieldGuide;
       dialog.append(frame);
     }
+    if (scene?.readings) showReadings(scene, region);
     dialog.showModal();
     (dialog.querySelector("terra-scenery") || closeButton).focus({ preventScroll: true });
   });
@@ -58,6 +105,7 @@
   dialog.addEventListener("close", () => {
     leaving?.cancel(); leaving=null;
     dialog.querySelector("iframe,terra-scenery")?.remove();
+    dialog.querySelector(".city-notes")?.remove();
     if (opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true });
     opener = null;
   });

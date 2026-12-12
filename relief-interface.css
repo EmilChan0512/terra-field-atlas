@@ -87,13 +87,15 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 #atlas:not(.in-history) #marks .marker[data-place] .node::after { display:none; }
 #atlas:not(.in-history) #marks .marker.special:not(.active) .node { background:var(--optical-signal); }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) > span { display:none; }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) {
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) > span { display:none; }
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) {
   width:13px; min-width:13px;
 }
-#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) .node {
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active,.special,.rel-linked,.over,:hover,:focus-visible) .node {
   background:#283f47; outline:1px solid #e3f1ed;
 }
+#atlas:not(.in-history) #marks .marker.rel-linked { z-index:2; }
+#atlas:not(.in-history) #marks .marker:is(.over,:hover,:focus-visible,.wire-hot) { z-index:4; }
 #atlas:not(.in-history) #marks .marker[data-place]:not(.active):is(.over,:hover,:focus-visible) > span,
 #atlas.has-relations:not(.in-history) #marks .marker.rel-linked > span {
   background:var(--optical-signal); color:#152b30; box-shadow:0 2px 0 #445a4b;

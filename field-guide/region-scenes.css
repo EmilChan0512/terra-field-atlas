@@ -83,3 +83,40 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
   #field-guide-dialog.scene-dialog[open] {animation:none;}
   .scene-peek,#pin-scenery::after,.relation-scenery {transition:none;}
 }
+
+#field-guide-dialog.with-readings[open] {
+  display:grid; grid-template-columns:minmax(0,2.1fr) minmax(250px,1fr);
+  grid-template-rows:auto minmax(0,1fr); width:min(1240px,96vw);
+  max-height:92dvh;
+}
+.with-readings .guide-bar {grid-column:1 / -1;}
+#field-guide-dialog.with-readings > iframe {
+  width:100%; height:clamp(280px,38vw,540px); max-height:calc(92dvh - 54px);
+}
+.city-notes {
+  min-height:0; overflow:auto; overscroll-behavior:contain; padding:5px 18px 14px;
+  background:linear-gradient(118deg,#233e48,#101f2b 82%);
+  border-left:1px solid #80a4ae70; scrollbar-width:thin; scrollbar-color:#699498 transparent;
+}
+.city-notes article {padding:16px 0 13px;}
+.city-notes article + article {border-top:1px solid #688b974f;}
+.city-notes small {color:#d9e6a1; font:550 13px/1.5 var(--mono);}
+.city-notes h2 {margin:4px 0 6px; font:650 19px/1.4 var(--sans);}
+.city-notes h2 a {color:#f1f8f7; text-decoration:underline; text-decoration-color:#8dabad;
+  text-underline-offset:4px; transition:color .16s ease;}
+.city-notes h2 a:is(:hover,:focus-visible) {color:#f3f7a7;}
+.city-notes p {margin:0 0 6px; font:400 16px/1.6 var(--sans); color:#d8e7e8;}
+.city-notes summary {width:fit-content; padding:5px 0; font-size:14px; cursor:pointer; color:#dae6bb;}
+.city-notes details a {display:block; padding:4px 0; font-size:14px; line-height:1.45; color:#e4efe6;}
+@media (max-width:700px) and (min-height:470px) {
+  #field-guide-dialog.with-readings[open] {
+    grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto minmax(0,1fr);
+    width:calc(100vw - 14px); height:min(90dvh,720px);
+  }
+  #field-guide-dialog.with-readings > iframe {height:clamp(232px,calc(42vw + 104px),326px);}
+  .city-notes {border-left:0; border-top:1px solid #80a4ae70;}
+}
+@media (max-height:469px) {
+  #field-guide-dialog.with-readings[open] {grid-template-columns:minmax(0,1.4fr) minmax(200px,1fr);}
+}
+@media(prefers-reduced-motion:reduce) {.city-notes h2 a {transition:none;}}

@@ -2,6 +2,7 @@
 
 (() => {
   const HOLD_MS = 4800;
+  const DETAIL_STOPS = 5;
   const icons = {
     map: '<path d="m2 6 7-3 6 3 7-3v14l-7 4-6-4-7 3Zm7-3v14m6-11v15"/>',
     ruler: '<path d="M2 16h24M4 16v-4m5 4V9m5 7v-4m5 4V6m5 10v-4"/><path class="ct-icon-cursor" d="m16 3 3 3 3-3"/>',
@@ -19,6 +20,7 @@
   window.createChronometer = (host, allEntries, { onChange, onClose, onInspect, siteTrackFor, onTrackChange } = {}) => {
     let entries = allEntries, total = entries.length, last = Math.max(0, total - 1);
     let trackScope = null, availableSite = null;
+    let magnified = false, firstTick = 0, lastTick = last;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let selected = 0;
     let opened = false;
@@ -44,7 +46,7 @@
         '<div class="ct-track"><div class="ct-rail" aria-hidden="true"><div class="ct-axis"></div><div class="ct-ticks"></div><i class="ct-needle"></i></div>' +
           '<input class="ct-range" aria-label="选择时间轴事件" type="range" min="0" step="1" value="0"></div>' +
         '<div class="ct-preview" aria-hidden="true"><div><b></b><span></span></div><strong></strong></div>' +
-        '<div class="ct-ends" aria-hidden="true"><span></span><span></span></div><div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
+        '<div class="ct-ends"><span aria-hidden="true"></span><button type="button" class="ct-lens"><i aria-hidden="true"></i><b></b></button><span aria-hidden="true"></span></div><div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
       '</div>';
 
     const find = (name) => host.querySelector(".ct-" + name);
@@ -62,6 +64,7 @@
     const series = find("series");
     const date = find("date");
     const ends = find("ends");
+    const lens = find("lens");
     const ticks = [];
     panel.id = host.id + "-panel";
     panel.tabIndex = -1;
@@ -79,7 +82,6 @@
       total = entries.length;
       last = Math.max(0, total - 1);
       range.disabled = total < 2;
-      range.max = String(last);
       world.hidden = !subset;
       world.textContent = subset ? subset.label + " ×" : "";
       siteStops.replaceChildren();
@@ -95,22 +97,49 @@
           stop.dataset.index = index;
           const day = days[index];
           const time = dates[index].slice(day.length).trim();
+          const sharedDate = dates.indexOf(dates[index]) !== dates.lastIndexOf(dates[index]);
           stop.textContent = day;
-          if (time && days.indexOf(day) !== days.lastIndexOf(day))
+          if (sharedDate) {
+            stop.textContent = entry.stopLabel || entry.title;
+            stop.classList.add("ct-scene-stop");
+            stop.title = dates[index] + " · " + entry.title;
+          } else if (time && days.indexOf(day) !== days.lastIndexOf(day))
             stop.textContent = sameDay ? time : dates[index];
-          stop.setAttribute("aria-label", "定位到" + dates[index]);
+          stop.setAttribute("aria-label", "定位到" + dates[index] + (sharedDate ? "，" + stop.textContent : ""));
           stop.setAttribute("aria-description", entry.title);
           siteStops.append(stop);
         });
       }
-      ends.firstElementChild.textContent = entries[0]?.date || "";
-      ends.lastElementChild.textContent = total > 1 ? entries[last].date : "";
+      lens.hidden = !!subset || total <= DETAIL_STOPS;
+      drawTicks();
+    }
+
+    function firstNear(index) {
+      return Math.max(0, Math.min(total - DETAIL_STOPS, index - Math.floor(DETAIL_STOPS / 2)));
+    }
+    function tickPosition(index) {
+      return lastTick > firstTick ? (index - firstTick) / (lastTick - firstTick) * 100 : 0;
+    }
+    function drawTicks(start = null) {
+      magnified = start !== null;
+      firstTick = start ?? 0;
+      lastTick = magnified ? firstTick + DETAIL_STOPS - 1 : last;
+      range.min = String(firstTick);
+      range.max = String(lastTick);
+      lens.setAttribute("aria-pressed",String(magnified));
+      lens.setAttribute("aria-label",magnified ? "显示全域时间轴刻度" : "放大时间轴刻度");
+      lens.title = magnified ? "还原全部事件刻度" : "放大当前事件附近的五个刻度";
+      lens.querySelector("b").textContent = magnified ? "还原刻度" : "放大刻度";
+      lens.style.setProperty("--window-left", magnified ? firstTick / total * 100 + "%" : "30%");
+      lens.style.setProperty("--window-size", magnified ? DETAIL_STOPS / total * 100 + "%" : "40%");
+      ends.firstElementChild.textContent = entries[firstTick]?.date || "";
+      ends.lastElementChild.textContent = total > 1 ? entries[lastTick].date : "";
       const fragment = document.createDocumentFragment();
       ticks.length = 0;
-      for (let i = 0; i < total; i++) {
+      for (let i = firstTick; i <= lastTick && i < total; i++) {
         const tick = document.createElement("i");
-        tick.style.left = (last ? i / last * 100 : 0) + "%";
-        tick.className = i % 5 === 0 || i === last ? "ct-major" : "";
+        tick.style.left = tickPosition(i) + "%";
+        tick.className = magnified || i % 5 === 0 || i === last ? "ct-major" : "";
         ticks.push(tick);
         fragment.append(tick);
       }
@@ -133,14 +162,14 @@
       preview.querySelector("span").textContent = places.join(" · ");
       preview.querySelector("strong").textContent = entry.title;
       previewIndex = index;
-      panel.style.setProperty("--ct-hover", index / last * 100 + "%");
+      panel.style.setProperty("--ct-hover", tickPosition(index) + "%");
       track.dataset.preview = "true";
     }
 
     function updateSelection() {
       const event = entries[selected];
       range.value = String(selected);
-      track.style.setProperty("--ct-progress", (last ? selected / last * 100 : 0) + "%");
+      track.style.setProperty("--ct-progress", tickPosition(selected) + "%");
       previous.disabled = !total || selected === 0;
       next.disabled = selected >= last;
       play.disabled = total < 2;
@@ -151,11 +180,15 @@
       series.hidden = !!availableSite || !!trackScope?.site;
       date.textContent = dateAt(event);
       date.title = dateAt(event) + " · " + event.title;
-      series.textContent = "事件 " + (selected + 1) + " / " + total;
-      range.setAttribute("aria-valuetext", dateAt(event) + "，" + event.title + "，第 " + (selected + 1) + " 个事件，共 " + total + " 个");
+      series.textContent = (magnified ? "刻度 " + (firstTick + 1) + "–" + (lastTick + 1) : "事件 " + (selected + 1)) + " / " + total;
+      const windowText = magnified ? "，当前放大第 " + (firstTick + 1) + " 至 " + (lastTick + 1) + " 个事件" : "";
+      const indexText = siteStops.children[selected]?.classList.contains("ct-scene-stop") ? "" :
+        "，第 " + (selected + 1) + " 个事件，共 " + total + " 个";
+      range.setAttribute("aria-valuetext", dateAt(event) + "，" + event.title + indexText + windowText);
       for (const stop of siteStops.children)
         stop.setAttribute("aria-current", Number(stop.dataset.index) === selected ? "date" : "false");
-      ticks.forEach((tick, i) => {
+      ticks.forEach((tick, offset) => {
+        const i = firstTick + offset;
         tick.classList.toggle("ct-past", i < selected);
         tick.classList.toggle("ct-current", i === selected);
       });
@@ -166,6 +199,7 @@
       const bounded = Number.isFinite(numeric) ? Math.max(0, Math.min(last, Math.round(numeric))) : selected;
       const changed = bounded !== selected;
       selected = bounded;
+      if (magnified && (selected < firstTick || selected > lastTick)) drawTicks(firstNear(selected));
       updateSelection();
       if (opened && total && (changed || force)) onChange?.(entries[selected], selected, trackScope);
     }
@@ -219,13 +253,18 @@
       select(index);
     }
 
-    function open(globalIndex = 0, subset) {
+    function open(globalIndex = 0, subset, windowAnchor) {
       if (!allEntries.length) return;
       const event = allEntries[globalIndex] || allEntries[0];
       pause();
       clearPreview();
       buildTrack(subset);
       const index = Math.max(0, entries.indexOf(event));
+      if (windowAnchor && !lens.hidden) {
+        const start = entries.findIndex(entry => entry.id === windowAnchor);
+        if (start >= 0 && start + DETAIL_STOPS <= total && index >= start && index < start + DETAIL_STOPS)
+          drawTicks(start);
+      }
       if (opened) return select(index, true);
       const fromLaunch = document.activeElement === launch;
       const usingKeyboard = document.activeElement?.matches(":focus-visible") &&
@@ -270,6 +309,9 @@
       clearPreview();
       buildTrack(subset);
       selected = entries.indexOf(current);
+      finishScaleChange(current);
+    }
+    function finishScaleChange(current) {
       updateSelection();
       if (!reducedMotion.matches)
         find("ticks").animate([{opacity:.2,transform:"translateY(-3px)"},{opacity:1,transform:"none"}],
@@ -277,6 +319,12 @@
       onTrackChange?.(current,trackScope);
       range.focus({preventScroll:true});
     }
+    lens.addEventListener("click", () => {
+      pause();
+      clearPreview();
+      drawTicks(magnified ? null : firstNear(selected));
+      finishScaleChange(entries[selected]);
+    });
     world.addEventListener("click", () => switchTrack(null));
     site.addEventListener("click", () => { if (availableSite) switchTrack(availableSite); });
     siteStops.addEventListener("click", e => {
@@ -318,7 +366,7 @@
     function tickAt(clientX) {
       const box = rail.getBoundingClientRect();
       const fraction = (clientX - box.left) / Math.max(1, box.width);
-      return Math.round(Math.max(0, Math.min(1, fraction)) * last);
+      return firstTick + Math.round(Math.max(0, Math.min(1, fraction)) * (lastTick - firstTick));
     }
     range.addEventListener("pointerup", (event) => {
       if (event.pointerId === touchPointer) {
@@ -352,11 +400,20 @@
         togglePlayback();
       } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) {
         event.stopPropagation();
-        if (event.target === range) pause();
+        if (event.target !== range) return;
+        pause();
+        const forward = event.key === "ArrowRight" || event.key === "ArrowUp";
+        const backward = event.key === "ArrowLeft" || event.key === "ArrowDown";
+        if (magnified && ((forward && selected === lastTick && selected < last) ||
+            (backward && selected === firstTick && selected > 0))) {
+          event.preventDefault();
+          set(selected + (forward ? 1 : -1));
+        }
       }
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
     updateSelection();
-    return { open, close, set, pause, switchTrack, isOpen: () => opened, scope: () => trackScope };
+    return { open, close, set, pause, switchTrack, isOpen: () => opened, scope: () => trackScope,
+      windowAnchor: () => magnified ? entries[firstTick].id : null };
   };
 })();

@@ -215,7 +215,7 @@
       }
     }
     scopes.set(card.id, scope);
-    timeline.push({id:card.id, date:time.raw, title:card.title, summary:card.text,
+    timeline.push({id:card.id, date:time.raw, title:card.title, stopLabel:card.stopLabel, summary:card.text,
       regions, url:source.url, sourceKind:"script", image:card.sceneArt?.image,
       imageAlt:card.sceneArt?.alt, grayscale:card.sceneArt?.grayscale});
     order.set(card.id,[time.year,time.month || 0,time.day || 0,(time.hour || 0)*60+(time.minute || 0),0]);

@@ -1860,6 +1860,8 @@
     const scope = window.ATLAS_HISTORY_SCOPE.forEvent(event.id);
     if (subset?.site) link.set("site",subset.site);
     if (subset?.area) link.set("area",subset.area);
+    const windowAnchor = chrono.windowAnchor();
+    if (windowAnchor) link.set("window",windowAnchor);
     if (!relations.isOpen()) link.set("view","map");
     if (relations.isOpen()) {
       const place = relations.region(), record = relations.chosen();
@@ -1908,7 +1910,7 @@
         const site = link.get("site");
         const local = entries && entries.includes(events[eventIndex]) ? {entries, area, label:regionTrackLabel(area,events[eventIndex])} : undefined;
         const subset = (site && siteTrackFor(events[eventIndex], site)) || local;
-        chrono.open(eventIndex, subset);
+        chrono.open(eventIndex, subset, link.get("window"));
         if (link.get("view") === "map") {
           if (relations.isOpen()) {
             relations.close(false);

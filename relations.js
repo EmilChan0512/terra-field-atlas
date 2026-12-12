@@ -236,6 +236,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       route.marker?.classList.toggle("wire-current",current);
       route.control?.setAttribute("aria-pressed",String(current));
     }
+    if (!period) schedule();
   }
   function syncRoutes() {
     // A camera movement or a change of reading region must preserve keyboard focus on the wire.
@@ -345,6 +346,45 @@ window.createMapRelations = function createMapRelations({library, project, focus
   hitLayer.addEventListener("keyup",e=>{
     if (e.key===" ") {e.preventDefault();activateRoute(e);}
   });
+  function placeFreeHint(route,point,box,local) {
+    const width = route.hint.offsetWidth, height = route.hint.offsetHeight;
+    if (!width || !height) return;
+    const subject = route.marker?.querySelector("strong");
+    const name = subject && local(subject);
+    const anchor = name?.w ? name : {x:point.x,y:point.y,w:0,h:0};
+    const rectangles = selector => Array.from(document.querySelectorAll(selector),local)
+      .filter(r=>r.w && r.h && r.x+r.w>0 && r.y+r.h>0 && r.x<box.width && r.y<box.height);
+    const controls = rectangles(".map-signature,.archive-rail,.layer-tools,.navigation-tools,.ct-mode-switch,"+
+      ".relation-branch header,.relation-list,.relation-leaf,#marks .rel-linked > span");
+    const nearbyNames = rectangles("#marks .marker:not(.rel-linked) > span");
+    const gap = 6, left = anchor.x, right = anchor.x+anchor.w;
+    const below = anchor.y+anchor.h+gap, above = anchor.y-height-gap, middle = anchor.y+(anchor.h-height)/2;
+    const first = point.x<box.width/2 ? left : right-width;
+    const second = point.x<box.width/2 ? right-width : left;
+    const candidates = [[first,below],[first,above],[second,below],[second,above],
+      [right+gap,middle],[left-width-gap,middle],[right+gap,above],[left-width-gap,above]];
+    // Close endpoints can share a row. Clear the neighboring name without moving either map point.
+    for (const r of controls) {
+      const over = r.y-height-gap, under = r.y+r.h+gap;
+      if (Math.abs(over-above)<=height+gap) candidates.push([first,over],[second,over]);
+      if (Math.abs(under-below)<=height+gap) candidates.push([first,under],[second,under]);
+    }
+    const overlap = (r,x,y) => Math.max(0,Math.min(x+width,r.x+r.w+2)-Math.max(x,r.x-2)) *
+      Math.max(0,Math.min(y+height,r.y+r.h+2)-Math.max(y,r.y-2));
+    let best;
+    for (const [rawX,rawY] of candidates) {
+      const x = Math.max(4,Math.min(box.width-width-4,rawX));
+      const y = Math.max(4,Math.min(box.height-height-4,rawY));
+      const blocked = controls.reduce((sum,r)=>sum+overlap(r,x,y),0);
+      const clutter = nearbyNames.reduce((sum,r)=>sum+overlap(r,x,y),0);
+      if (!best || blocked<best.blocked || (blocked===best.blocked && clutter<best.clutter))
+        best = {x,y,blocked,clutter};
+      if (!blocked && !clutter) break;
+    }
+    route.hint.style.left = Math.round(best.x)+"px";
+    route.hint.style.right = "auto";
+    route.hint.style.top = Math.round(best.y)+"px";
+  }
   function redraw() {
     raf = 0;
     if (!isOpen()) return;
@@ -367,6 +407,8 @@ window.createMapRelations = function createMapRelations({library, project, focus
         'C'+(x+(ex-x)*.44)+' '+y+' '+(ex-(ex-x)*.35)+' '+ey+' '+ex+' '+ey;
       return "M"+x+" "+y+bend;
     }
+    const freeHint = !period && (routes.get(hoveredRoute || focusedRoute || region) ||
+      (routes.size===1 && routes.values().next().value));
     let index=0;
     for (const [id,route] of routes) {
       const point=project(id);
@@ -385,10 +427,14 @@ window.createMapRelations = function createMapRelations({library, project, focus
           circle.setAttribute("cy",point.y);
         }
       }
-      const onRight=point.x>=box.width/2-2;
-      route.hint.style.left=onRight?"auto":Math.max(4,point.x+6)+"px";
-      route.hint.style.right=onRight?Math.max(4,box.width-point.x-4)+"px":"auto";
-      route.hint.style.top=(point.y+15)+"px";
+      if (route===freeHint && (route.control || route.marker?.matches(":hover,:focus-visible")))
+        placeFreeHint(route,point,box,local);
+      else if (period) {
+        const onRight=point.x>=box.width/2-2;
+        route.hint.style.left=onRight?"auto":Math.max(4,point.x+6)+"px";
+        route.hint.style.right=onRight?Math.max(4,box.width-point.x-4)+"px":"auto";
+        route.hint.style.top=(point.y+15)+"px";
+      }
     }
     if (period) {
       const needle=document.querySelector(".ct-needle");

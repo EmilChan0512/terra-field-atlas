@@ -232,6 +232,30 @@
   font-variant-numeric: tabular-nums;
 }
 #chronometer .ct-ends span { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#chronometer .ct-ends:has(.ct-lens:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 6px;
+}
+#chronometer .ct-ends:has(.ct-lens:not([hidden])) span { max-width: 100%; }
+#chronometer .ct-ends span:last-child { text-align: right; }
+#chronometer .ct-lens {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 2px 7px;
+  color: #d0dfdc; border: 1px solid #8caaaa66; background: transparent;
+  transition: color .15s, background-color .15s, border-color .15s;
+}
+#chronometer .ct-lens:is(:hover,:focus-visible,[aria-pressed="true"]) {
+  color: var(--ct-accent); background: #d7eb8e12; border-color: #d4e89788;
+}
+#chronometer .ct-lens b { font: 600 12px/1.2 var(--sans); }
+#chronometer .ct-lens i {
+  position: relative; width: 23px; height: 7px; border-inline: 1px solid currentColor;
+  background: linear-gradient(currentColor,currentColor) 50% / 100% 1px no-repeat;
+}
+#chronometer .ct-lens i::after {
+  content: ""; position: absolute; left: var(--window-left); width: var(--window-size); min-width: 2px;
+  inset-block: 0; border: 1px solid currentColor; background: #34515b;
+  transition: left .18s var(--ct-ease), width .18s var(--ct-ease);
+}
+#chronometer .ct-lens[hidden] { display: none; }
 #chronometer .ct-preview {
   --preview-width: min(214px, 100%);
   position: absolute; z-index: 2; bottom: calc(100% + 6px);
@@ -333,6 +357,9 @@
 }
 #chronometer .ct-site-stops button:is([aria-current=date],:hover,:focus-visible) {
   color:var(--ct-accent); border-color:currentColor;
+}
+#chronometer .ct-site-stops .ct-scene-stop {
+  min-width:0; max-width:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-family:var(--sans);
 }
 @media (max-width:700px) {
   #chronometer .ct-scope { max-width:100%; flex-wrap:wrap; gap:2px 6px; }

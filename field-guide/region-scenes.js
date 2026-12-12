@@ -5,6 +5,12 @@
   const scenes = {
     lungmen: {title:"龙门滨水天际线", name:"滨水天际线", film:"《初探泰拉》01:24", url:source(1,84),
       frame:"field-guide/places/lungmen/index.html?map=1",
+      readings:[
+        {record:"evt:lungmen-sunset-bar-card-game", region:"lungmen", title:"日落大道的一局牌",
+          body:"日落大道的酒吧里，靠后门的桌子还没擦干净。卡彭亮出黑桃 J，宣布自己又赢了。甘比诺看见的却是他藏牌的手。"},
+        {record:"evt:yumen-inn-docking-conversation", region:"yan", title:"玉门客栈里的龙门",
+          body:"客栈在玉门。掌柜告诉老鲤，玉门与龙门对接补给时遭遇天灾，只得紧急拆分。商人和游客滞留在城里，客栈的大堂也一直坐得满满当当。"}
+      ],
       layers:["01-sky","02-skyline","03-towers","04-quay","05-river","06-boats","07-railing"]},
     sargon: {title:"萨尔贡雨林瀑布", name:"雨林瀑布", film:"《初探泰拉》02:20", url:source(1,140),
       image:"images/sargon.webp", profile:"waterfall"},
