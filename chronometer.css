@@ -233,15 +233,34 @@
 }
 #chronometer .ct-ends span { max-width: 48%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #chronometer .ct-preview {
-  position: absolute; z-index: 2; left: clamp(76px, var(--ct-hover, 50%), calc(100% - 76px)); bottom: 101%;
-  width: max-content; max-width: min(190px, 76%); padding: 5px 8px;
-  transform: translate(-50%, 3px);
+  --preview-width: min(214px, 100%);
+  position: absolute; z-index: 2; bottom: calc(100% + 6px);
+  left: clamp(0px, calc(var(--ct-hover, 50%) - var(--preview-width) / 2), calc(100% - var(--preview-width)));
+  width: var(--preview-width); padding: 7px 10px 8px;
+  transform: translateY(4px);
   opacity: 0; visibility: hidden; pointer-events: none;
-  color: #f1f8ee; background: #162e36; border: 1px solid #7a9899; border-radius: 3px;
-  font-size: 12px; line-height: 1.4;
-  transition: opacity 110ms, transform 110ms;
+  color: #f1f8ee; background: linear-gradient(110deg, #18323cf7, #162a32fa);
+  border: 1px solid #72969b; border-inline-start: 2px solid var(--ct-accent);
+  box-shadow: 0 4px 12px rgb(3 16 24 / 22%);
+  line-height: 1.35;
+  transition: opacity 120ms, transform 150ms var(--ct-ease), visibility 0s linear 150ms;
 }
-#chronometer .ct-track[data-preview] .ct-preview { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+#chronometer .ct-preview div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 8px; }
+#chronometer .ct-preview b { color: var(--ct-accent); font: 600 12px/1.4 var(--mono); }
+#chronometer .ct-preview span { color: #c2d7d7; font-size: 12px; }
+#chronometer .ct-preview strong { display: block; margin-top: 2px; font-size: 14px; }
+#chronometer .ct-track[data-preview] + .ct-preview {
+  opacity: 1; visibility: visible; transform: translateY(0); transition-delay: 0s;
+}
+#chronometer .ct-rail::after {
+  content: ""; position: absolute; left: var(--ct-hover, 0%); top: 47%;
+  width: 7px; height: 7px; border: 1px solid var(--ct-ink); background: #24434a;
+  transform: translate(-50%, -50%) rotate(45deg) scale(.6); opacity: 0;
+  transition: opacity 110ms, transform 130ms var(--ct-ease);
+}
+#chronometer .ct-track[data-preview] .ct-rail::after {
+  opacity: 1; transform: translate(-50%, -50%) rotate(45deg) scale(1);
+}
 @media (max-width: 700px) {
   #chronometer {
     bottom: max(10px, env(safe-area-inset-bottom));

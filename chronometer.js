@@ -26,6 +26,7 @@
     let timer = 0;
     let countdown = null;
     let previewIndex = -1;
+    let touchPointer = null;
 
     host.innerHTML = '<div class="ct-mode-switch" role="group" aria-label="探索模式">' +
       '<button type="button" class="ct-free" aria-pressed="true">' + svg('map') + '自由探索</button>' +
@@ -41,8 +42,8 @@
             '<button type="button" class="ct-close" aria-label="收起时间轴" title="收起时间轴">' + svg('close') + '</button>' +
           '</div></div>' +
         '<div class="ct-track"><div class="ct-rail" aria-hidden="true"><div class="ct-axis"></div><div class="ct-ticks"></div><i class="ct-needle"></i></div>' +
-          '<input class="ct-range" aria-label="选择时间轴事件" type="range" min="0" step="1" value="0">' +
-          '<div class="ct-preview" aria-hidden="true"></div></div>' +
+          '<input class="ct-range" aria-label="选择时间轴事件" type="range" min="0" step="1" value="0"></div>' +
+        '<div class="ct-preview" aria-hidden="true"><div><b></b><span></span></div><strong></strong></div>' +
         '<div class="ct-ends" aria-hidden="true"><span></span><span></span></div><div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
       '</div>';
 
@@ -85,12 +86,20 @@
       siteStops.hidden = !subset?.site;
       ends.hidden = !!subset?.site;
       if (subset?.site) {
+        const dates = entries.map(dateAt);
+        const days = dates.map(value => value.split(" ")[0]);
+        const sameDay = new Set(days).size === 1;
         entries.forEach((entry, index) => {
           const stop = document.createElement("button");
           stop.type = "button";
           stop.dataset.index = index;
-          stop.textContent = dateAt(entry).split(" ")[0];
-          stop.setAttribute("aria-label", "定位到" + dateAt(entry));
+          const day = days[index];
+          const time = dates[index].slice(day.length).trim();
+          stop.textContent = day;
+          if (time && days.indexOf(day) !== days.lastIndexOf(day))
+            stop.textContent = sameDay ? time : dates[index];
+          stop.setAttribute("aria-label", "定位到" + dates[index]);
+          stop.setAttribute("aria-description", entry.title);
           siteStops.append(stop);
         });
       }
@@ -112,6 +121,20 @@
     function clearPreview() {
       previewIndex = -1;
       delete track.dataset.preview;
+    }
+
+    function previewAt(index) {
+      if (index === selected || total < 2) return clearPreview();
+      if (index === previewIndex) return;
+      const entry = entries[index];
+      const scope = window.ATLAS_HISTORY_SCOPE.forEvent(entry.id);
+      const places = scope.eventRegionIds.map(id => scope.placeLabels[id]);
+      preview.querySelector("b").textContent = dateAt(entry);
+      preview.querySelector("span").textContent = places.join(" · ");
+      preview.querySelector("strong").textContent = entry.title;
+      previewIndex = index;
+      panel.style.setProperty("--ct-hover", index / last * 100 + "%");
+      track.dataset.preview = "true";
     }
 
     function updateSelection() {
@@ -257,17 +280,37 @@
       const stop = e.target.closest("button[data-index]");
       if (stop) set(Number(stop.dataset.index));
     });
+    function previewStop(event) {
+      const stop = event.target.closest("button[data-index]");
+      if (stop) previewAt(Number(stop.dataset.index));
+    }
+    siteStops.addEventListener("pointerover", event => {
+      if (event.pointerType !== "touch") previewStop(event);
+    });
+    siteStops.addEventListener("pointerleave", clearPreview);
+    siteStops.addEventListener("focusin", previewStop);
+    siteStops.addEventListener("focusout", clearPreview);
     free.addEventListener("click", close);
     date.addEventListener("click", () => { pause(); onInspect?.(entries[selected]); });
     find("close").addEventListener("click", close);
     play.addEventListener("click", togglePlayback);
     previous.addEventListener("click", () => set(selected - 1));
     next.addEventListener("click", () => set(selected + 1));
-    range.addEventListener("input", () => set(range.valueAsNumber));
-    range.addEventListener("pointerdown", () => {
+    range.addEventListener("input", () => {
+      if (touchPointer === null) set(range.valueAsNumber);
+      else range.value = String(selected);
+    });
+    range.addEventListener("pointerdown", event => {
+      if (!event.isPrimary) return;
       pause();
       clearPreview();
       track.dataset.scrubbing = "true";
+      if (event.pointerType === "touch") {
+        event.preventDefault();
+        touchPointer = event.pointerId;
+        range.setPointerCapture(touchPointer);
+        previewAt(tickAt(event.clientX));
+      }
     });
     function tickAt(clientX) {
       const box = rail.getBoundingClientRect();
@@ -275,24 +318,24 @@
       return Math.round(Math.max(0, Math.min(1, fraction)) * last);
     }
     range.addEventListener("pointerup", (event) => {
-      if (event.pointerType === "touch" && event.isPrimary && track.dataset.scrubbing) {
+      if (event.pointerId === touchPointer) {
+        touchPointer = null;
         set(tickAt(event.clientX));
       }
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) {
-      range.addEventListener(type, () => { delete track.dataset.scrubbing; clearPreview(); });
+      range.addEventListener(type, event => {
+        if (touchPointer !== null && event.pointerId !== undefined && event.pointerId !== touchPointer) return;
+        touchPointer = null;
+        delete track.dataset.scrubbing;
+        clearPreview();
+      });
     }
-    range.addEventListener("pointerleave", clearPreview);
+    range.addEventListener("pointerleave", () => { if (touchPointer === null) clearPreview(); });
     range.addEventListener("pointermove", (event) => {
-      if (event.pointerType === "touch" || event.buttons || total < 2) return clearPreview();
-      const index = tickAt(event.clientX);
-      if (selected === index) return clearPreview();
-      if (previewIndex !== index) {
-        preview.textContent = dateAt(entries[index]) + (trackScope?.site ? "" : " · " + entries[index].title);
-        previewIndex = index;
-      }
-      track.style.setProperty("--ct-hover", (index / last * 100) + "%");
-      track.dataset.preview = "true";
+      if (event.pointerType === "touch" && event.pointerId !== touchPointer) return;
+      if (touchPointer === null && event.buttons) return clearPreview();
+      previewAt(tickAt(event.clientX));
     });
     host.addEventListener("keydown", (event) => {
       if (!opened) return;

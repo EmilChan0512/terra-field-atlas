@@ -428,6 +428,18 @@ window.createMapRelations = function createMapRelations({library, project, focus
   root.addEventListener("change",e=>{
     if (!period && e.target.matches(".library-pager select")) readBook(e.target.value);
   });
+  leaf.addEventListener("toggle",event=>{
+    const details = event.target;
+    if (!details.matches(".relation-evidence[open]")) return;
+    const first = details.querySelector("a");
+    if (!first) return;
+    const frame = leaf.getBoundingClientRect();
+    const citation = first.getBoundingClientRect();
+    if (citation.top >= frame.top + 10 && citation.bottom <= frame.bottom - 10) return;
+    const heading = details.querySelector("summary").getBoundingClientRect();
+    leaf.scrollTo({top:leaf.scrollTop + heading.top - frame.top - 14,
+      behavior:reduced.matches ? "auto" : "smooth"});
+  },true);
   list.addEventListener("scroll",schedule,{passive:true});
   new ResizeObserver(schedule).observe(dock);
   const clock = document.getElementById("chronometer");

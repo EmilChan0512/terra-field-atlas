@@ -123,17 +123,73 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 #region-pin:not(.event-pin) .pin-sheet { min-height:49px; }
 #region-pin:not(.event-pin) #pin-title { font-size:20px; }
 
-/* An open evidence record stays on the same etched plane as its connector. */
-.relation-branch header { border-radius:0; border-left:2px solid var(--optical-signal); }
-.relation-list button { border-radius:0; border-color:#b5cdd163; }
-.relation-list button[aria-pressed="true"] { background:#203d45f5; }
-.relation-leaf {
-  border-radius:0; border:0; padding:4px 0 6px;
-  clip-path:polygon(0 6px,31% 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
-  background:linear-gradient(117deg,rgba(77,110,122,.7),transparent 53%),rgba(14,37,46,.94);
-  box-shadow:inset 2px 0 #c4dfe4a6,inset 0 -3px #7c9ba6;
+/* Shape the glass itself; the text and projected map coordinates stay level. */
+#map-relations { --plate-glint:#b7dce4; --plate-shadow:rgb(8 28 37 / .82); }
+.relation-branch header {
+  border:0; border-radius:0; padding-inline:17px 7px;
+  clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px);
+  background:linear-gradient(113deg,#274b56ed,#102a32e6);
+  box-shadow:inset 0 -1px #b6dbe45e;
 }
-.relation-wires path { stroke:#3c6470; }
+.relation-list {
+  background:linear-gradient(108deg,#10303bd6,#19343edd);
+  border-block:1px solid #bcdae35e;
+}
+.relation-list button {
+  position:relative; border:0; border-radius:0; padding-inline:12px; margin:0;
+  background:transparent; box-shadow:inset 0 -1px #b6dae125;
+  transition:background-color .16s ease,color .16s ease;
+}
+.relation-list button[aria-pressed="true"] {
+  background:linear-gradient(100deg,#a9d4c63b,transparent 96%);
+  box-shadow:inset 2px 0 var(--optical-signal),inset 0 -1px #c5dce142;
+}
+.relation-list button[data-record]:hover { background-color:#b8e0e127; }
+.relation-list button[data-record]:active { background-color:#b8e0e140; }
+.relation-list button:focus-visible { outline:2px solid var(--optical-signal); outline-offset:-3px; }
+.relation-leaf {
+  --rim:polygon(0 13px,56% 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 17px),calc(100% - 17px) 100%,0 calc(100% - 4px));
+  padding:10px 0 7px; border:0; border-radius:0; clip-path:var(--rim);
+  background:
+    linear-gradient(137deg,transparent calc(100% - 16px),#b7d4da99 calc(100% - 15px),#65838d calc(100% - 13px),#203e49 calc(100% - 9px)) bottom right / 25px 25px no-repeat,
+    linear-gradient(92deg,#c4e3e5bb,#526d7bcc 54%,#1c3743) bottom / 100% 4px no-repeat,
+    linear-gradient(110deg,#94c1cd 0%,#4b8195 46%,#537381) left / 3px 100% no-repeat,
+    linear-gradient(160deg,rgb(103 158 177 / .57),transparent 39%),
+    linear-gradient(115deg,rgb(28 60 73 / .91),var(--plate-shadow) 84%);
+  -webkit-backdrop-filter:blur(12px) saturate(.82);
+  backdrop-filter:blur(12px) saturate(.82);
+  box-shadow:inset 0 1px var(--plate-glint),inset -1px 0 #a5c6ca73;
+}
+.relation-content { padding:12px 18px 9px 20px; }
+.relation-leaf h3 { font-size:clamp(18px,1.5vw,23px); line-height:1.34; letter-spacing:.015em; }
+.relation-leaf p { text-wrap:pretty; }
+.scene-heading { margin:-5px -3px 3px 0; color:#c4d7dc; }
+.scene-heading small { font-weight:500; }
+.relation-tags { gap:3px 10px; }
+.relation-tags .relation-place {
+  margin:0; padding:2px 5px 3px 0;
+  color:#e7f498; text-decoration:underline; text-decoration-color:#a7bd5f80;
+  text-underline-offset:4px; transition:color .17s,text-decoration-color .17s;
+}
+.relation-tags .relation-place span { margin-right:4px; color:#c1d5db; }
+.relation-tags .relation-place:is(:hover,:focus-visible) { color:#fffabd; text-decoration-color:currentColor; }
+.relation-scene { border:0; box-shadow:0 -1px #c1deed55,0 1px #9bbac048; }
+.relation-evidence { clear:both; border-color:#b5dbe145; }
+.relation-evidence summary {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  min-height:36px; padding:5px 2px 5px 0; list-style:none;
+  color:#e0e8d4; transition:color .17s ease;
+}
+.relation-evidence summary::-webkit-details-marker { display:none; }
+.relation-evidence summary::after {
+  content:""; width:7px; height:7px; flex:none; margin-right:6px;
+  border-right:1px solid currentColor; border-bottom:1px solid currentColor;
+  transform:rotate(45deg); transition:transform .19s var(--optical-ease);
+}
+.relation-evidence[open] > summary::after { transform:rotate(225deg); }
+.relation-evidence summary:is(:hover,:focus-visible) { color:var(--optical-signal); }
+.relation-leaf :is(summary,button,a):focus-visible { outline:2px solid var(--optical-signal); outline-offset:1px; }
+.relation-wires path { stroke:#3c6470; stroke-width:1.15; }
 .relation-wires .source { stroke:#344d51; }
 .relation-wires .temporal { stroke:#6b723b; }
 .relation-hit-layer {
@@ -154,8 +210,8 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 .cross-region .relation-wires .wire-dot.mentioned { fill:#dceeed; stroke:#41606a; }
 .cross-region .relation-wires g path { transition:stroke-width .16s, stroke .16s; }
-.cross-region .relation-wires .wire-current path { stroke:#415c52; stroke-width:2; }
-.cross-region .relation-wires .wire-hot path { stroke:#284b57; stroke-width:3.4; }
+.cross-region .relation-wires .wire-current path { stroke:#415c52; stroke-width:1.7; }
+.cross-region .relation-wires .wire-hot path { stroke:#284b57; stroke-width:2.5; }
 .cross-region .relation-wires .wire-hot .wire-dot { stroke:#24383f; stroke-width:2; fill:var(--optical-signal); }
 #atlas:not(.film-palette).cross-region .relation-wires .wire-hot path { stroke:#e1f68d; }
 #atlas.cross-region.has-relations:not(.in-history) #marks .marker.rel-linked:not(.wire-hot):not(.wire-current) > span {
@@ -164,20 +220,27 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 #atlas.cross-region.has-relations #marks .marker.rel-linked.wire-hot > span {
   color:#183139; background:#edfc99; box-shadow:0 0 0 2px #425e5c;
 }
-.cross-region .relation-labels [data-wire-hint] {
+.relation-labels [data-wire-hint] {
   width:max-content; max-width:min(190px,62vw); padding:3px 6px;
   border:0; border-left:2px solid #e0f08d; background:#1e3841f5; color:#f0f6e9;
   font:600 12px/1.35 var(--sans); opacity:0; visibility:hidden; pointer-events:none;
   transition:opacity .14s, visibility 0s linear .14s;
 }
-.cross-region .relation-labels [data-wire-hint]:is([data-hot],[data-current]) {
+.cross-region .relation-labels [data-wire-hint]:is([data-hot],[data-current]),
+#atlas:not(.cross-region):has(#marks .rel-linked:focus-visible) .relation-labels [data-wire-hint] {
   visibility:visible; opacity:1; transition-delay:0s;
+}
+@media (hover:hover) {
+  #atlas:not(.cross-region):has(#marks .rel-linked:hover) .relation-labels [data-wire-hint] {
+    visibility:visible; opacity:1; transition-delay:0s;
+  }
 }
 @media(pointer:coarse) {
   .wire-stroke-hit { stroke-width:28px; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .cross-region .relation-wires g path,.cross-region .relation-labels [data-wire-hint] { transition:none; }
+  .cross-region .relation-wires g path,.relation-labels [data-wire-hint],
+  .relation-list button,.relation-evidence summary,.relation-evidence summary::after,.relation-tags .relation-place { transition:none; }
 }
 @media (prefers-reduced-motion:no-preference) {
   #map-relations:not([hidden]) .relation-wires {
@@ -187,7 +250,50 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
     animation:lift-evidence 240ms 80ms var(--optical-ease) both;
   }
   @keyframes trace-across { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
-  @keyframes lift-evidence { from { opacity:0; translate:0 7px; } to { opacity:1; translate:0 0; } }
+  @keyframes lift-evidence {
+    from { opacity:0; translate:6px 8px; rotate:y -7deg; }
+    to { opacity:1; translate:0 0; rotate:none; }
+  }
+}
+
+@media (max-width:759px),(max-height:469px) {
+  .relation-dock { gap:7px; }
+  .relation-branch { padding-bottom:2px; }
+  .relation-list { gap:0; }
+  .relation-list button { padding-inline:9px; border-right:1px solid #b5d2d43a; }
+  .relation-leaf { padding:6px 0 6px; }
+  .single-scene .relation-leaf {
+    --rim:polygon(0 10px,24% 0,27% 0,30% 3px,66% 0,calc(100% - 8px) 0,100% 8px,100% calc(100% - 17px),calc(100% - 17px) 100%,0 calc(100% - 4px));
+  }
+  .relation-content { padding:9px 12px 4px 15px; }
+  .relation-leaf h3 { margin-bottom:3px; font-size:17px; }
+  .relation-content > .relation-scene {
+    float:right; width:32%; max-height:76px; aspect-ratio:3/2; margin:6px 0 5px 10px;
+    object-fit:contain; background:#172a31;
+  }
+  .relation-content > .relation-date,.relation-content > .relation-revisit { clear:both; }
+  .scene-heading .relation-close {
+    width:44px; height:44px; flex:none; margin:-6px -5px -6px 0;
+  }
+}
+@media (max-width:759px) and (min-height:795px) {
+  .relation-content > .relation-scene { width:41%; max-height:90px; }
+}
+@media (max-width:759px) and (min-height:470px) {
+  /* Keep the region and city hit areas above the scrollable source sheet. */
+  .in-history .relation-dock {
+    max-height:min(46%,calc(66% - var(--clock-clearance,180px)));
+  }
+}
+@media (min-width:580px) and (max-height:469px) {
+  /* Reserve a column for each instrument when a phone turns sideways. */
+  #atlas.has-relations .relation-dock {
+    left:56%; right:max(54px,calc(env(safe-area-inset-right) + 46px)); width:auto;
+  }
+  #atlas.has-relations.in-history #chronometer {
+    left:max(10px,env(safe-area-inset-left)); width:calc(56% - max(24px,env(safe-area-inset-left) + 14px));
+    margin-left:0; transform:none;
+  }
 }
 
 @media (min-width:760px) {

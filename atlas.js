@@ -1275,12 +1275,26 @@
       sources([l.source, ...(l.positionSource ? [l.positionSource] : [])])
     );
   }
+  function filmMapSequence(id) {
+    const frames = events.filter(event => event.episode === id && event.image && Number.isFinite(event.time));
+    if (!frames.length) return "";
+    frames.sort((a,b) => a.time - b.time);
+    return '<h3 class="panel-group" id="film-map-heading">沿原片进入历史地图</h3>' +
+      '<div class="film-map-sequence" role="group" aria-labelledby="film-map-heading">' +
+      frames.map(event => '<button type="button" data-chronicle="'+esc(event.id)+'">' +
+        '<img loading="lazy" src="'+esc(event.image)+'" alt="">' +
+        '<span class="film-map-time">'+clock(event.time)+'</span>' +
+        '<small>'+esc(event.date)+'</small><strong>'+esc(event.title)+'</strong></button>').join("") +
+      '</div>';
+  }
   function episode(id) {
     const f = byFilm.get(id),
       other = edition[id];
     const linked = places.filter(
       (p) => (lore[p.id].videos || []).includes(id) || f.places?.some((n) => n === p.id || n === p.name),
     );
+    const sequence = filmMapSequence(id);
+    const locations = linked.map(p => placeButton(p.id)).join("");
     return (
       title("影像档案　/　P" + code(id), f.shortTitle || f.title, clock(f.duration) + "　/　" + f.title) +
       '<div id="film-stage"><button class="film-stage-button" data-play-film="' +
@@ -1308,9 +1322,10 @@
           code(other) +
           "</button>"
         : "") +
-      (linked.length
-        ? '<h3 class="panel-group">地图位置</h3>' + linked.map((p) => placeButton(p.id)).join("")
-        : "") +
+      sequence +
+      (locations && (sequence
+        ? '<details><summary>涉及地区 · 自由探索</summary>' + locations + '</details>'
+        : '<h3 class="panel-group">地图位置</h3>' + locations)) +
       '<h3 class="panel-group">分段导读</h3>' +
       f.chapters
         .map(
@@ -1644,7 +1659,10 @@
     }
     if (btn.dataset.chronicle) {
       const i = events.findIndex((e) => e.id === btn.dataset.chronicle);
-      if (i >= 0) closePanel(() => chrono.open(i));
+      if (i >= 0) closePanel(() => {
+        chrono.open(i);
+        if (e.detail === 0) $("chronometer").querySelector('input[type="range"]').focus({preventScroll:true});
+      });
       return;
     }
     if (btn.hasAttribute("data-play-film")) {
