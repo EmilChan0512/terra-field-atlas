@@ -4,6 +4,7 @@
   const closeButton = dialog.querySelector("button");
   const title = document.getElementById("field-guide-title");
   const source = dialog.querySelector(".scene-source");
+  const period = dialog.querySelector(".scene-period");
   let opener;
   let leaving;
   function dismiss() {
@@ -24,9 +25,14 @@
     const scene = window.atlasScenery.get(region);
     title.textContent = scene?.title || "地点与生物图鉴";
     source.hidden = !scene;
+    period.hidden = !scene?.period;
+    if (scene?.period) {
+      period.href = scene.period;
+      period.textContent = scene.date + " · 在年表定位";
+    } else period.removeAttribute("href");
     if (scene) {
       source.href=scene.url;
-      source.textContent=scene.film+" · 原片";
+      source.textContent=scene.sourceLabel || scene.film+" · 原片";
     }
     dialog.classList.toggle("scene-dialog",!!scene);
     if (scene && !scene.frame) {

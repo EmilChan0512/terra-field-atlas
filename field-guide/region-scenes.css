@@ -49,12 +49,24 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
 #field-guide-dialog.scene-dialog[open] {animation:scene-arrives .23s cubic-bezier(.16,.77,.23,1);}
 .scene-dialog .guide-bar {padding:4px 9px 4px 14px; min-height:42px;
   background:linear-gradient(110deg,#314e59,#19333c 62%); border-bottom:1px solid #d3ebac70;}
+.scene-dialog .guide-bar button {justify-content:center; width:44px; min-height:44px;}
+.scene-dialog .guide-bar button span {display:none;}
 #field-guide-title {font-weight:650;}
 .scene-source {margin-left:auto; font:500 13px/1.4 var(--sans); color:#dae7bf; text-decoration:none;}
 .scene-source:hover,.scene-source:focus-visible {text-decoration:underline;}
 .scene-source[hidden] {display:none;}
 #field-guide-dialog.scene-dialog > iframe {display:block; flex:none; height:min(calc(42vw + 58px),536px,calc(92dvh - 56px));}
-.scene-dialog > terra-scenery {width:100%; aspect-ratio:852/360; max-height:calc(92dvh - 56px); touch-action:none; cursor:crosshair;}
+.scene-dialog > terra-scenery {width:100%; aspect-ratio:var(--scene-aspect,852/360); max-height:calc(92dvh - 56px); touch-action:none; cursor:crosshair;}
+.scene-period:not([hidden]) {
+  order:1; display:flex; align-items:center; align-self:flex-end; gap:.65em; min-height:44px;
+  padding:0 16px; color:#e2edac; text-decoration:none; font:600 14px/1.4 var(--sans);
+  transition:background-color .18s,color .18s;
+}
+.scene-period::before {content:""; width:18px; height:6px; border-inline:1px solid currentColor;
+  background:linear-gradient(currentColor,currentColor) center/100% 1px no-repeat;}
+.scene-period:is(:hover,:focus-visible) {background:#314e59; color:#f5f9bf;}
+.scene-period:not([hidden]) ~ terra-scenery {max-height:calc(92dvh - 108px);}
+@media(prefers-reduced-motion:reduce) {.scene-period:not([hidden]) {transition:none;}}
 .scene-dialog > terra-scenery:focus-visible {outline:2px solid #e5ec9d; outline-offset:-3px;}
 @keyframes scene-arrives {from {opacity:.2; transform:translateY(8px) perspective(1000px) rotateX(-4deg) scale(.98);} to {opacity:1; transform:none;}}
 @media(max-width:700px) {

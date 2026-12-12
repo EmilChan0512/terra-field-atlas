@@ -39,6 +39,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
     '<article class="relation-leaf" aria-label="当前记录"><div class="relation-content"></div></article></div>';
   const dock = root.querySelector(".relation-dock"), list = root.querySelector(".relation-list");
   const leaf = root.querySelector(".relation-leaf"), content = root.querySelector(".relation-content");
+  const chronicle = root.querySelector(".relation-chronicle");
   const wires = root.querySelector("svg");
   const labels = root.querySelector(".relation-labels");
   const field = document.getElementById("field");
@@ -94,9 +95,15 @@ window.createMapRelations = function createMapRelations({library, project, focus
       sceneButton.removeAttribute("aria-label");
       delete sceneButton.dataset.sceneOpen;
     }
-    const chronicle = root.querySelector(".relation-chronicle");
-    chronicle.hidden = !!period || !region || !regionSeries(region).length;
-    if (!chronicle.hidden) chronicle.setAttribute("aria-label", window.ATLAS_LORE[region].name + "年表");
+    const areaDates = region ? regionSeries(region) : [];
+    chronicle.hidden = period
+      ? !scope.eventRegionIds.includes(region) || areaDates.length < 2
+      : !areaDates.length;
+    if (!chronicle.hidden) {
+      const label = scope?.regionNames[region] || scope?.placeLabels[region] || window.ATLAS_LORE[region].name;
+      chronicle.setAttribute("aria-label", label + (period ? " · 地区年表" : "年表"));
+    }
+    if (!period) chronicle.removeAttribute("aria-pressed");
     root.querySelector("header h2").textContent = region
       ? (scope?.regionNames[region] || scope?.placeLabels[region] || window.ATLAS_LORE[region].name)
       : (scope?.date || (entity ? "同一实体的记录" : chosen.book ? "原作书目" : "设定关系"));
@@ -126,8 +133,11 @@ window.createMapRelations = function createMapRelations({library, project, focus
   }
   function paintLeaf() {
     const r = chosen;
+    dock.classList.remove("viewing-scene");
     if (r.shelf || r.book) content.innerHTML = library.reading(r);
     else paintFact(r);
+    const header = root.classList.contains("single-scene") ? content.querySelector(".scene-heading") : root.querySelector(".relation-branch header");
+    if (header && chronicle.parentElement !== header) header.insertBefore(chronicle,header.querySelector(".relation-close"));
     leaf.scrollTop = 0;
     if (!reduced.matches) content.animate([{opacity:.35,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:180,easing:"ease-out"});
     for (const marker of document.querySelectorAll("#marks [data-place]"))
@@ -174,13 +184,19 @@ window.createMapRelations = function createMapRelations({library, project, focus
     }).join("");
     const facts = r.endpoints ? '<div class="relation-triple">'+r.endpoints.map((x,i)=>
       (i===1?'<em>':'<b>')+escape(x)+(i===1?'</em>':'</b>')).join("")+'</div>' : "";
+    const picture = r.sceneArt ? '<div class="scene-frame"><img id="relation-scene-image" class="relation-scene'+
+      (r.sceneArt.grayscale ? ' memory-scene' : '')+'" src="'+escape(r.sceneArt.image)+'" alt="'+escape(r.sceneArt.alt)+'">'+
+      '<button type="button" class="scene-magnify" aria-expanded="false" aria-controls="relation-scene-image" aria-label="放大事件画面">'+
+      '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">'+
+      '<path class="scene-out" d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5"/>'+
+      '<path class="scene-in" d="M8 3v5H3m9-5v5h5m0 4h-5v5m-4 0v-5H3"/></svg></button></div>' : "";
     const solo = root.classList.contains("single-scene");
     const heading = solo ? '<div class="scene-heading">'+
       (region ? '<h2>'+escape(scopes.forEvent(period.id).regionNames[region] || scopes.placeLabel(period.id,region))+'</h2>' : '<small>'+escape(citations[0]?.title)+'</small>')+
       '<button type="button" class="relation-close" aria-label="收起地图关系">×</button></div>' : '';
     content.innerHTML = heading + (r.kind && (!solo || r.id !== period.id) ? '<small class="relation-kind">'+escape(r.kind)+'</small>' : '') +
       '<h3>'+escape(r.title)+'</h3>' + facts + '<div class="relation-tags">'+tags+entityLinks+'</div>' +
-      (r.sceneArt ? '<img class="relation-scene'+(r.sceneArt.grayscale ? ' memory-scene' : '')+'" src="'+escape(r.sceneArt.image)+'" alt="'+escape(r.sceneArt.alt)+'">' : '') +
+      picture +
       '<p>'+escape(r.text)+'</p>' + (!period && knownTime(r.id) ? '<button class="relation-date" data-time="'+escape(r.id)+
       '" type="button">'+escape(when)+' · 在时间轴定位</button>' : "") + sameSite +
       '<details class="relation-evidence"><summary>原作出处'+(citations.length>1?' · '+citations.length:'')+'</summary>'+provenance+'</details>' +
@@ -393,9 +409,43 @@ window.createMapRelations = function createMapRelations({library, project, focus
     onReadingChange(period);
     rows=[]; chosen=null; region=null; period=null;
   }
+  function togglePicture(button) {
+    const frame = button.parentElement;
+    const before = frame.getBoundingClientRect();
+    for (const animation of frame.getAnimations()) animation.cancel();
+    const opening = button.getAttribute("aria-expanded") !== "true";
+    if (opening) button.dataset.readingScroll = String(leaf.scrollTop);
+    dock.classList.toggle("viewing-scene", opening);
+    button.setAttribute("aria-expanded", String(opening));
+    button.setAttribute("aria-label", opening ? "收起事件画面" : "放大事件画面");
+    // Let WebKit paint the changed float layout before measuring the full image.
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if (!button.isConnected || button.getAttribute("aria-expanded") !== String(opening)) return;
+      if (!opening) leaf.scrollTop = Number(button.dataset.readingScroll);
+      const bounds = leaf.getBoundingClientRect(), next = frame.getBoundingClientRect();
+      if (next.bottom > bounds.bottom - 10) leaf.scrollTop += next.bottom - bounds.bottom + 10;
+      else if (next.top < bounds.top + 12) leaf.scrollTop += next.top - bounds.top - 12;
+      if (!reduced.matches) {
+        const end = frame.getBoundingClientRect();
+        const from = "translate("+(before.x-end.x)+"px,"+(before.y-end.y)+"px) scale("+before.width/end.width+")";
+        frame.animate([{transform:from}, {transform:"none"}], {duration:220,easing:"cubic-bezier(.18,.8,.22,1)"});
+      }
+      schedule();
+    }));
+  }
+  root.addEventListener("keydown",e=>{
+    if (e.key !== "Escape") return;
+    const opened = leaf.querySelector('.scene-magnify[aria-expanded="true"]');
+    if (!opened) return;
+    e.preventDefault();
+    e.stopPropagation();
+    togglePicture(opened);
+    opened.focus({preventScroll:true});
+  });
   root.addEventListener("click",e=>{
     const b=e.target.closest("button");
     if (!b) return;
+    if (b.classList.contains("scene-magnify")) return togglePicture(b);
     if (b.dataset.read && !period) return readBook(b.dataset.read, b.getAttribute("aria-label"));
     if (b.dataset.fact && !period) {
       const fact = byId.get(b.dataset.fact);
@@ -450,6 +500,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
   }).observe(clock);
   clock.addEventListener("transitionend",schedule);
   return {open:refresh,close,isOpen,enrichCatalogue,layout:schedule,region:()=>region,chosen:()=>chosen?.id,
+    setTrackArea(area) { if (period) chronicle.setAttribute("aria-pressed",String(area === region)); },
     record:id=>byId.get(id) || library.row(id) || filmRows.find(row=>row.id===id),
     places:()=>chosen?.places || [],
     focus:()=>(root.classList.contains("single-scene") ? content.querySelector(".relation-close") :

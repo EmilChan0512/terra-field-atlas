@@ -142,6 +142,12 @@
     visitRegion(id, preferred) {
       const entries = regionSeries(id);
       if (!entries.length) return;
+      if (historyEvent) {
+        if (!entries.includes(historyEvent)) return;
+        const subset = chrono.scope()?.area === id ? null : {entries, area:id, label:regionTrackLabel(id,historyEvent)};
+        chrono.switchTrack(subset);
+        return;
+      }
       const first = entries.find(entry => entry.id === preferred) || entries[0];
       chrono.open(events.indexOf(first), {entries, area:id, label:lore[id].name});
     },
@@ -151,7 +157,10 @@
     },
     readArchive: id => openPanel("region-detail", id),
     onReadingChange(event) {
-      if (event && event === historyEvent) writePeriodLink(event,chrono.scope());
+      if (event && event === historyEvent) {
+        relations.setTrackArea(chrono.scope()?.area);
+        writePeriodLink(event,chrono.scope());
+      }
       if (!event && !historyEvent) writeFreeReadingLink();
     },
     onClose(origin, id) {
@@ -203,6 +212,10 @@
   }
   function regionSeries(id) {
     return events.filter(event => window.ATLAS_HISTORY_SCOPE.forEvent(event.id)?.eventRegionIds.includes(id));
+  }
+  function regionTrackLabel(id,event) {
+    const scope = window.ATLAS_HISTORY_SCOPE.forEvent(event.id);
+    return scope.regionNames[id] || (scope.placeLabels[id] === lore[id].name ? lore[id].name : scope.placeLabels[id]+"所在地区");
   }
 
   function siteTrackFor(event, requestedKey) {
@@ -1859,7 +1872,10 @@
   if (events.length && events.every(event => window.ATLAS_HISTORY_SCOPE?.forEvent(event.id)))
     chrono = window.createChronometer($("chronometer"), events, {
       siteTrackFor,
-      onTrackChange:writePeriodLink,
+      onTrackChange(event, subset) {
+        relations.setTrackArea(subset?.area);
+        writePeriodLink(event,subset);
+      },
       onChange(event, index, subset) {
         if (!historyEvent) previousMapHash = new URLSearchParams(location.hash.slice(1)).has("period") ? "" : location.hash;
         showHistoricalEvent(event);
@@ -1890,7 +1906,7 @@
         const area = link.get("area");
         const entries = area && regionSeries(area);
         const site = link.get("site");
-        const local = entries && entries.includes(events[eventIndex]) ? {entries, area, label:lore[area].name} : undefined;
+        const local = entries && entries.includes(events[eventIndex]) ? {entries, area, label:regionTrackLabel(area,events[eventIndex])} : undefined;
         const subset = (site && siteTrackFor(events[eventIndex], site)) || local;
         chrono.open(eventIndex, subset);
         if (link.get("view") === "map") {

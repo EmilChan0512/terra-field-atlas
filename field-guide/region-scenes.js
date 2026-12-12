@@ -11,6 +11,19 @@
     columbia: {title:"哥伦比亚街谷", name:"城市街谷", film:"《三探泰拉》01:17", url:source(3,77),
       image:"images/columbia.webp", profile:"avenue"}
   };
+  // The same script entry supplies the scenery, the dated map stop and its citation.
+  for (const [region, recordId, title, name, profile] of [
+    ["siracusa","note:new-volsinii-courthouse-alley","新沃尔西尼法院旁的夜巷","法院旁的夜巷","alley"],
+    ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"]
+  ]) {
+    const record = window.TERRA_KNOWLEDGE.records.find(entry => entry.id === recordId);
+    const art = record?.refs.map(ref => window.TERRA_KNOWLEDGE.sources[ref]).find(s => s.assetUrl);
+    if (!art || !record.sceneArt) continue;
+    const link = new URLSearchParams({period:recordId});
+    if (record.siteId) link.set("site",record.siteId);
+    scenes[region] = {title, name, profile, image:record.sceneArt.image, width:896, height:504,
+      url:art.url, sourceLabel:art.title+" · 原作场景", period:"#"+link, date:record.times[0].raw};
+  }
   const depth = [.04,.15,.31,.46,.54,.73,1];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const clamp = v => Math.max(-1,Math.min(1,v));
@@ -19,11 +32,13 @@
 
   // Red stores relief; the constant green channel keeps the other axis stationary.
   // The waterfall approaches from below. The avenue recedes between the two side walls.
-  function reliefMap(profile) {
+  function reliefMap(profile, width, height) {
+    const center = profile === "court" ? "50% 56%" : profile === "alley" ? "48% 60%" : "49% 44%";
+    const [cx, cy] = center.split(" ");
     const field = profile === "waterfall"
       ? '<linearGradient id="d" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop offset=".16" stop-color="#808080"/><stop offset=".36" stop-color="#948080"/><stop offset=".65" stop-color="#b98080"/><stop offset="1" stop-color="#ff8080"/></linearGradient>'
-      : '<radialGradient id="d" cx="49%" cy="44%" r="62%"><stop offset=".05" stop-color="#808080"/><stop offset=".34" stop-color="#938080"/><stop offset=".7" stop-color="#c58080"/><stop offset="1" stop-color="#ff8080"/></radialGradient>';
-    const svg='<svg xmlns="'+svgNS+'" width="852" height="360"><defs>'+field+'</defs><rect width="100%" height="100%" fill="url(#d)"/></svg>';
+      : '<radialGradient id="d" cx="'+cx+'" cy="'+cy+'" r="62%"><stop offset=".05" stop-color="#808080"/><stop offset=".34" stop-color="#938080"/><stop offset=".7" stop-color="#c58080"/><stop offset="1" stop-color="#ff8080"/></radialGradient>';
+    const svg='<svg xmlns="'+svgNS+'" width="'+width+'" height="'+height+'"><defs>'+field+'</defs><rect width="100%" height="100%" fill="url(#d)"/></svg>';
     return "data:image/svg+xml,"+encodeURIComponent(svg);
   }
 
@@ -45,10 +60,14 @@
         }));
       } else {
         const filter = "scene-relief-"+(++sequence);
-        this.innerHTML = '<svg aria-hidden="true" viewBox="0 0 852 360" preserveAspectRatio="xMidYMid slice"><defs><filter id="'+filter+'" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'+
-          '<feImage x="0" y="0" width="852" height="360" result="depth"/><feDisplacementMap in="SourceGraphic" in2="depth" xChannelSelector="R" yChannelSelector="G" scale="0" result="horizontal"/>'+
-          '<feDisplacementMap in="horizontal" in2="depth" xChannelSelector="G" yChannelSelector="R" scale="0"/></filter></defs><image width="852" height="360" filter="url(#'+filter+')"/></svg>';
-        this.querySelector("feImage").setAttribute("href",reliefMap(scene.profile));
+        const width = scene.width || 852, height = scene.height || 360;
+        this.style.setProperty("--scene-aspect",width+"/"+height);
+        const size = 'width="'+width+'" height="'+height+'"';
+        const fit = this.hasAttribute("tabindex") ? "meet" : "slice";
+        this.innerHTML = '<svg aria-hidden="true" viewBox="0 0 '+width+' '+height+'" preserveAspectRatio="xMidYMid '+fit+'"><defs><filter id="'+filter+'" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">'+
+          '<feImage x="0" y="0" '+size+' result="depth"/><feDisplacementMap in="SourceGraphic" in2="depth" xChannelSelector="R" yChannelSelector="G" scale="0" result="horizontal"/>'+
+          '<feDisplacementMap in="horizontal" in2="depth" xChannelSelector="G" yChannelSelector="R" scale="0"/></filter></defs><image '+size+' filter="url(#'+filter+')"/></svg>';
+        this.querySelector("feImage").setAttribute("href",reliefMap(scene.profile,width,height));
         this.querySelector("image").setAttribute("href",scene.image);
         this.offsets = this.querySelectorAll("feDisplacementMap");
       }

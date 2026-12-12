@@ -173,7 +173,24 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 .relation-tags .relation-place span { margin-right:4px; color:#c1d5db; }
 .relation-tags .relation-place:is(:hover,:focus-visible) { color:#fffabd; text-decoration-color:currentColor; }
-.relation-scene { border:0; box-shadow:0 -1px #c1deed55,0 1px #9bbac048; }
+.scene-frame {
+  position:relative; margin:10px 0 6px; background:#11232b;
+  box-shadow:0 -1px #c1deed55,0 1px #9bbac048; transform-origin:top left;
+}
+.scene-frame .relation-scene { margin:0; }
+.scene-magnify {
+  position:absolute; inset:0; width:100%; height:100%; padding:0; border:0;
+  background:transparent; color:#eaf3ee; cursor:zoom-in;
+}
+.scene-magnify svg {
+  position:absolute; right:2px; bottom:2px; width:25px; height:24px; padding:4px;
+  color:inherit; background:#132831e6; transition:background-color .16s,color .16s;
+}
+.scene-magnify .scene-in,.scene-magnify[aria-expanded="true"] .scene-out { display:none; }
+.scene-magnify[aria-expanded="true"] { cursor:zoom-out; }
+.scene-magnify[aria-expanded="true"] .scene-in { display:block; }
+.scene-magnify:is(:hover,:focus-visible) svg { background:#203f4a; color:var(--optical-signal); }
+.relation-leaf .scene-magnify:focus-visible { outline-offset:-3px; }
 .relation-evidence { clear:both; border-color:#b5dbe145; }
 .relation-evidence summary {
   display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -240,7 +257,7 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
 }
 @media(prefers-reduced-motion:reduce) {
   .cross-region .relation-wires g path,.relation-labels [data-wire-hint],
-  .relation-list button,.relation-evidence summary,.relation-evidence summary::after,.relation-tags .relation-place { transition:none; }
+  .relation-list button,.relation-evidence summary,.relation-evidence summary::after,.relation-tags .relation-place,.scene-magnify svg { transition:none; }
 }
 @media (prefers-reduced-motion:no-preference) {
   #map-relations:not([hidden]) .relation-wires {
@@ -267,17 +284,25 @@ body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
   }
   .relation-content { padding:9px 12px 4px 15px; }
   .relation-leaf h3 { margin-bottom:3px; font-size:17px; }
-  .relation-content > .relation-scene {
-    float:right; width:32%; max-height:76px; aspect-ratio:3/2; margin:6px 0 5px 10px;
-    object-fit:contain; background:#172a31;
-  }
+  .relation-content > .scene-frame { float:right; width:32%; margin:6px 0 5px 10px; }
+  .scene-frame .relation-scene { max-height:76px; aspect-ratio:3/2; object-fit:contain; }
   .relation-content > .relation-date,.relation-content > .relation-revisit { clear:both; }
   .scene-heading .relation-close {
     width:44px; height:44px; flex:none; margin:-6px -5px -6px 0;
   }
 }
 @media (max-width:759px) and (min-height:795px) {
-  .relation-content > .relation-scene { width:41%; max-height:90px; }
+  .relation-content > .scene-frame { width:41%; }
+  .scene-frame .relation-scene { max-height:90px; }
+}
+.viewing-scene .scene-frame {
+  float:none; width:100%; margin:9px 0; box-shadow:0 0 0 1px #b1d2d58f,0 5px 12px #081d285e;
+}
+.viewing-scene .scene-frame .relation-scene {
+  height:auto; max-height:min(34vh,360px); aspect-ratio:auto; object-fit:contain; object-position:center;
+}
+@media (min-width:960px) and (min-height:560px) {
+  #atlas:not(.cross-region) .relation-dock.viewing-scene { width:min(43vw,600px); }
 }
 @media (max-width:759px) and (min-height:470px) {
   /* Keep the region and city hit areas above the scrollable source sheet. */

@@ -271,6 +271,9 @@
       buildTrack(subset);
       selected = entries.indexOf(current);
       updateSelection();
+      if (!reducedMotion.matches)
+        find("ticks").animate([{opacity:.2,transform:"translateY(-3px)"},{opacity:1,transform:"none"}],
+          {duration:170,easing:"ease-out"});
       onTrackChange?.(current,trackScope);
       range.focus({preventScroll:true});
     }
@@ -354,6 +357,6 @@
     });
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
     updateSelection();
-    return { open, close, set, pause, isOpen: () => opened, scope: () => trackScope };
+    return { open, close, set, pause, switchTrack, isOpen: () => opened, scope: () => trackScope };
   };
 })();

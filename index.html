@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="projection.css?rev=11" />
     <link rel="stylesheet" href="place-preview.css?rev=11" />
     <link rel="stylesheet" href="archive-glass.css?rev=14" />
-    <link rel="stylesheet" href="chronometer.css?rev=14" />
+    <link rel="stylesheet" href="chronometer.css?rev=15" />
     <script defer src="map/geography.js"></script>
     <script defer src="map/landmarks.js"></script>
     <script defer src="lore.js?rev=5"></script>
@@ -26,22 +26,23 @@
     <script defer src="south-history.js?rev=11"></script>
     <script defer src="ursus-history.js?rev=11"></script>
     <script defer src="regional-history-r14.js"></script>
+    <script defer src="regional-history-r15.js"></script>
     <script async id="book-catalogue" src="library-data.js" fetchpriority="low"></script>
     <script defer src="library.js"></script>
     <link rel="stylesheet" href="library.css" />
     <script defer src="history-scope.js?rev=11"></script>
     <link rel="stylesheet" href="relations.css?rev=7" />
-    <script defer src="field-guide/region-scenes.js"></script>
-    <script defer src="relations.js?rev=14"></script>
-    <script defer src="chronometer.js?rev=14"></script>
+    <script defer src="field-guide/region-scenes.js?rev=15"></script>
+    <script defer src="relations.js?rev=15"></script>
+    <script defer src="chronometer.js?rev=15"></script>
     <script defer src="archive-motion.js"></script>
     <script defer src="map/terrain-renderer.js?rev=9"></script>
     <script defer src="region-pin.js?rev=11"></script>
     <link rel="stylesheet" href="field-guide/viewer.css?rev=8" />
-    <link rel="stylesheet" href="relief-interface.css?rev=14" />
-    <link rel="stylesheet" href="field-guide/region-scenes.css" />
-    <script defer src="atlas.js?rev=14"></script>
-    <script defer src="field-guide/viewer.js?rev=8"></script>
+    <link rel="stylesheet" href="relief-interface.css?rev=15" />
+    <link rel="stylesheet" href="field-guide/region-scenes.css?rev=15" />
+    <script defer src="atlas.js?rev=15"></script>
+    <script defer src="field-guide/viewer.js?rev=15"></script>
   </head>
   <body>
     <header class="mast atlas-mast">
@@ -164,8 +165,9 @@
     <dialog id="field-guide-dialog" aria-labelledby="field-guide-title">
       <div class="guide-bar"><span id="field-guide-title">地点与生物图鉴</span>
         <a class="scene-source" target="_blank" rel="noopener" hidden></a>
-        <button type="button" aria-label="关闭图鉴，返回地图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>返回地图</button>
+        <button type="button" aria-label="关闭图鉴，返回地图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg><span>返回地图</span></button>
       </div>
+      <a class="scene-period" hidden></a>
     </dialog>
     <div id="scrim" hidden></div>
     <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
