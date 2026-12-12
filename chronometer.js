@@ -1,0 +1,316 @@
+"use strict";
+
+(() => {
+  const HOLD_MS = 4800;
+  const icons = {
+    map: '<path d="m2 6 7-3 6 3 7-3v14l-7 4-6-4-7 3Zm7-3v14m6-11v15"/>',
+    ruler: '<path d="M2 16h24M4 16v-4m5 4V9m5 7v-4m5 4V6m5 10v-4"/><path class="ct-icon-cursor" d="m16 3 3 3 3-3"/>',
+    previous: '<path d="M5 5v14m12-12-7 5 7 5Z"/>',
+    next: '<path d="M19 5v14M7 7l7 5-7 5Z"/>',
+    play: '<path d="m8 5 11 7-11 7Z"/>',
+    pause: '<path d="M8 5v14m8-14v14" stroke-width="3.2"/>',
+    close: '<path d="m6 9 6 6 6-6"/>',
+  };
+  const svg = (name, wide = false) =>
+    '<svg aria-hidden="true" viewBox="' + (wide ? '0 0 28 20' : '0 0 24 24') +
+    '" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    icons[name] + '</svg>';
+
+  window.createChronometer = (host, allEntries, { onChange, onClose, onInspect, siteTrackFor, onTrackChange } = {}) => {
+    let entries = allEntries, total = entries.length, last = Math.max(0, total - 1);
+    let trackScope = null, availableSite = null;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let selected = 0;
+    let opened = false;
+    let playing = false;
+    let timer = 0;
+    let countdown = null;
+    let previewIndex = -1;
+
+    host.innerHTML = '<div class="ct-mode-switch" role="group" aria-label="探索模式">' +
+      '<button type="button" class="ct-free" aria-pressed="true">' + svg('map') + '自由探索</button>' +
+      '<button type="button" class="ct-launch" aria-pressed="false" aria-expanded="false">' +
+      svg('ruler', true) + '历史探索</button></div>' +
+      '<div class="ct-panel" role="group" aria-label="时间轴" aria-hidden="true" inert>' +
+        '<div class="ct-top"><div class="ct-caption"><div class="ct-scope"><button class="ct-world" type="button" aria-label="全域年表" title="切换到全域年表" hidden></button><button type="button" class="ct-site" hidden></button><span class="ct-series"></span></div><button type="button" class="ct-date" aria-label="查阅当前历史事件"></button></div>' +
+          '<div class="ct-controls">' +
+            '<button type="button" class="ct-previous" aria-label="上一事件" title="上一事件">' + svg('previous') + '</button>' +
+            '<button type="button" class="ct-play" aria-label="播放时间轴" title="播放时间轴">' +
+              '<span class="ct-play-symbol">' + svg('play') + '</span><i class="ct-countdown" aria-hidden="true"></i></button>' +
+            '<button type="button" class="ct-next" aria-label="下一事件" title="下一事件">' + svg('next') + '</button>' +
+            '<button type="button" class="ct-close" aria-label="收起时间轴" title="收起时间轴">' + svg('close') + '</button>' +
+          '</div></div>' +
+        '<div class="ct-track"><div class="ct-rail" aria-hidden="true"><div class="ct-axis"></div><div class="ct-ticks"></div><i class="ct-needle"></i></div>' +
+          '<input class="ct-range" aria-label="选择时间轴事件" type="range" min="0" step="1" value="0">' +
+          '<div class="ct-preview" aria-hidden="true"></div></div>' +
+        '<div class="ct-ends" aria-hidden="true"><span></span><span></span></div><div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
+      '</div>';
+
+    const find = (name) => host.querySelector(".ct-" + name);
+    const launch = find("launch");
+    const free = find("free");
+    const panel = find("panel");
+    const play = find("play");
+    const playSymbol = find("play-symbol");
+    const previous = find("previous");
+    const next = find("next");
+    const range = find("range");
+    const track = find("track");
+    const rail = find("rail");
+    const preview = find("preview");
+    const series = find("series");
+    const date = find("date");
+    const ends = find("ends");
+    const ticks = [];
+    panel.id = host.id + "-panel";
+    panel.tabIndex = -1;
+    launch.setAttribute("aria-controls", panel.id);
+    launch.disabled = total === 0;
+    host.dataset.open = "false";
+    host.dataset.playing = "false";
+    const world = find("world");
+    const site = find("site");
+    const siteStops = find("site-stops");
+    const dateAt = event => trackScope?.dates?.get(event.id) || event.date;
+    function buildTrack(subset) {
+      trackScope = subset || null;
+      entries = subset?.entries || allEntries;
+      total = entries.length;
+      last = Math.max(0, total - 1);
+      range.disabled = total < 2;
+      range.max = String(last);
+      world.hidden = !subset;
+      world.textContent = subset ? subset.label + " ×" : "";
+      siteStops.replaceChildren();
+      siteStops.hidden = !subset?.site;
+      ends.hidden = !!subset?.site;
+      if (subset?.site) {
+        entries.forEach((entry, index) => {
+          const stop = document.createElement("button");
+          stop.type = "button";
+          stop.dataset.index = index;
+          stop.textContent = dateAt(entry).split(" ")[0];
+          stop.setAttribute("aria-label", "定位到" + dateAt(entry));
+          siteStops.append(stop);
+        });
+      }
+      ends.firstElementChild.textContent = entries[0]?.date || "";
+      ends.lastElementChild.textContent = total > 1 ? entries[last].date : "";
+      const fragment = document.createDocumentFragment();
+      ticks.length = 0;
+      for (let i = 0; i < total; i++) {
+        const tick = document.createElement("i");
+        tick.style.left = (last ? i / last * 100 : 0) + "%";
+        tick.className = i % 5 === 0 || i === last ? "ct-major" : "";
+        ticks.push(tick);
+        fragment.append(tick);
+      }
+      find("ticks").replaceChildren(fragment);
+    }
+    buildTrack();
+
+    function clearPreview() {
+      previewIndex = -1;
+      delete track.dataset.preview;
+    }
+
+    function updateSelection() {
+      const event = entries[selected];
+      range.value = String(selected);
+      track.style.setProperty("--ct-progress", (last ? selected / last * 100 : 0) + "%");
+      previous.disabled = !total || selected === 0;
+      next.disabled = selected >= last;
+      play.disabled = total < 2;
+      if (!event) return;
+      availableSite = !trackScope?.site && siteTrackFor?.(event);
+      site.hidden = !availableSite;
+      site.textContent = availableSite ? availableSite.label + "年表" : "";
+      series.hidden = !!availableSite || !!trackScope?.site;
+      date.textContent = dateAt(event);
+      date.title = dateAt(event) + " · " + event.title;
+      series.textContent = "事件 " + (selected + 1) + " / " + total;
+      range.setAttribute("aria-valuetext", dateAt(event) + "，" + event.title + "，第 " + (selected + 1) + " 个事件，共 " + total + " 个");
+      for (const stop of siteStops.children)
+        stop.setAttribute("aria-current", Number(stop.dataset.index) === selected ? "date" : "false");
+      ticks.forEach((tick, i) => {
+        tick.classList.toggle("ct-past", i < selected);
+        tick.classList.toggle("ct-current", i === selected);
+      });
+    }
+
+    function select(index, force = false) {
+      const numeric = Number(index);
+      const bounded = Number.isFinite(numeric) ? Math.max(0, Math.min(last, Math.round(numeric))) : selected;
+      const changed = bounded !== selected;
+      selected = bounded;
+      updateSelection();
+      if (opened && total && (changed || force)) onChange?.(entries[selected], selected, trackScope);
+    }
+
+    function showPlayback() {
+      const label = playing ? "暂停时间轴" : "播放时间轴";
+      host.dataset.playing = String(playing);
+      play.setAttribute("aria-label", label);
+      play.title = label;
+      playSymbol.innerHTML = svg(playing ? "pause" : "play");
+    }
+
+    function pause() {
+      clearTimeout(timer);
+      countdown?.cancel();
+      countdown = null;
+      if (!playing) return;
+      playing = false;
+      showPlayback();
+    }
+
+    function schedule() {
+      if (!opened || !playing) return;
+      countdown?.cancel();
+      if (!reducedMotion.matches) {
+        countdown = find("countdown").animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+          { duration: HOLD_MS, easing: "linear", fill: "both" });
+      }
+      timer = setTimeout(() => {
+        if (!opened || !playing) return;
+        select(selected + 1);
+        if (selected === last) pause();
+        else schedule();
+      }, HOLD_MS);
+    }
+
+    function togglePlayback() {
+      if (!opened || total < 2) return;
+      if (playing) return pause();
+      clearPreview();
+      if (selected === last) select(0);
+      if (!opened) return;
+      playing = true;
+      showPlayback();
+      schedule();
+    }
+
+    function set(index) {
+      pause();
+      clearPreview();
+      select(index);
+    }
+
+    function open(globalIndex = 0, subset) {
+      if (!allEntries.length) return;
+      const event = allEntries[globalIndex] || allEntries[0];
+      pause();
+      clearPreview();
+      buildTrack(subset);
+      const index = Math.max(0, entries.indexOf(event));
+      if (opened) return select(index, true);
+      const fromLaunch = document.activeElement === launch;
+      const usingKeyboard = document.activeElement?.matches(":focus-visible") &&
+        (fromLaunch || document.activeElement.closest(".relation-branch,.relation-leaf"));
+      opened = true;
+      host.dataset.open = "true";
+      launch.setAttribute("aria-expanded", "true");
+      launch.setAttribute("aria-pressed", "true");
+      free.setAttribute("aria-pressed", "false");
+      panel.inert = false;
+      panel.setAttribute("aria-hidden", "false");
+      select(index, true);
+      if (opened && (fromLaunch || usingKeyboard)) {
+        const target = usingKeyboard ? (range.disabled ? find("close") : range) : panel;
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function close() {
+      if (!opened) return;
+      const returnFocus = host.contains(document.activeElement);
+      pause();
+      clearPreview();
+      opened = false;
+      host.dataset.open = "false";
+      launch.setAttribute("aria-expanded", "false");
+      launch.setAttribute("aria-pressed", "false");
+      free.setAttribute("aria-pressed", "true");
+      panel.inert = true;
+      panel.setAttribute("aria-hidden", "true");
+      onClose?.();
+      if (returnFocus && !opened) free.focus({ preventScroll: true });
+    }
+
+    launch.addEventListener("click", () => {
+      if (opened) range.focus({ preventScroll: true });
+      else open(allEntries.indexOf(entries[selected]));
+    });
+    function switchTrack(subset) {
+      const current = entries[selected];
+      pause();
+      clearPreview();
+      buildTrack(subset);
+      selected = entries.indexOf(current);
+      updateSelection();
+      onTrackChange?.(current,trackScope);
+      range.focus({preventScroll:true});
+    }
+    world.addEventListener("click", () => switchTrack(null));
+    site.addEventListener("click", () => { if (availableSite) switchTrack(availableSite); });
+    siteStops.addEventListener("click", e => {
+      const stop = e.target.closest("button[data-index]");
+      if (stop) set(Number(stop.dataset.index));
+    });
+    free.addEventListener("click", close);
+    date.addEventListener("click", () => { pause(); onInspect?.(entries[selected]); });
+    find("close").addEventListener("click", close);
+    play.addEventListener("click", togglePlayback);
+    previous.addEventListener("click", () => set(selected - 1));
+    next.addEventListener("click", () => set(selected + 1));
+    range.addEventListener("input", () => set(range.valueAsNumber));
+    range.addEventListener("pointerdown", () => {
+      pause();
+      clearPreview();
+      track.dataset.scrubbing = "true";
+    });
+    function tickAt(clientX) {
+      const box = rail.getBoundingClientRect();
+      const fraction = (clientX - box.left) / Math.max(1, box.width);
+      return Math.round(Math.max(0, Math.min(1, fraction)) * last);
+    }
+    range.addEventListener("pointerup", (event) => {
+      if (event.pointerType === "touch" && event.isPrimary && track.dataset.scrubbing) {
+        set(tickAt(event.clientX));
+      }
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture", "blur"]) {
+      range.addEventListener(type, () => { delete track.dataset.scrubbing; clearPreview(); });
+    }
+    range.addEventListener("pointerleave", clearPreview);
+    range.addEventListener("pointermove", (event) => {
+      if (event.pointerType === "touch" || event.buttons || total < 2) return clearPreview();
+      const index = tickAt(event.clientX);
+      if (selected === index) return clearPreview();
+      if (previewIndex !== index) {
+        preview.textContent = dateAt(entries[index]) + (trackScope?.site ? "" : " · " + entries[index].title);
+        previewIndex = index;
+      }
+      track.style.setProperty("--ct-hover", (index / last * 100) + "%");
+      track.dataset.preview = "true";
+    });
+    host.addEventListener("keydown", (event) => {
+      if (!opened) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      } else if (event.target === range && event.key === " ") {
+        event.preventDefault();
+        event.stopPropagation();
+        togglePlayback();
+      } else if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"].includes(event.key)) {
+        event.stopPropagation();
+        if (event.target === range) pause();
+      }
+    });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+    updateSelection();
+    return { open, close, set, pause, isOpen: () => opened, scope: () => trackScope };
+  };
+})();

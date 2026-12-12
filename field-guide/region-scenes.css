@@ -1,0 +1,73 @@
+terra-scenery {display:block; position:relative; isolation:isolate; overflow:hidden; background:#25404c; user-select:none;}
+terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg {
+  position:absolute; display:block; left:-3%; top:-3%; width:106%; height:106%;
+  max-width:none; object-fit:cover; pointer-events:none; stroke:none;
+}
+#region-pin.scenic-pin #pin-card {width:min(286px,calc(100vw - 54px));}
+#region-pin.scenic-pin .pin-sheet {display:grid; grid-template-columns:1fr; padding:4px 4px 2px; gap:0;
+  background:linear-gradient(116deg,#50727be8,#15323cfa 55%,#213c45fa); box-shadow:inset 1px 1px #d6e6e18c,inset 0 -3px #6d8b93;
+  clip-path:polygon(0 7px,98% 0,100% calc(100% - 8px),calc(100% - 10px) 100%,0 100%);}
+#region-pin.scenic-pin .pin-arrival {filter:drop-shadow(1px 5px 3px #18364150);}
+#region-pin.scenic-pin .pin-material {display:none;}
+#pin-scenery {display:block; position:relative; padding:0; width:100%; border:0; cursor:zoom-in;
+  aspect-ratio:2.62; background:#263e49; color:#f6f9ef; overflow:hidden;
+  clip-path:polygon(0 7%,97% 0,100% 94%,3% 100%);
+}
+#pin-scenery[hidden] {display:none;}
+#pin-scenery terra-scenery {position:absolute; inset:0;}
+#pin-scenery:focus-visible::before {content:""; position:absolute; z-index:1; inset:3px; border:2px solid #f1efaa; pointer-events:none;}
+#pin-scenery::after {content:""; position:absolute; right:8%; bottom:12%; width:12px; height:12px; pointer-events:none;
+  background:linear-gradient(#f2f5c4,#f2f5c4) top right / 7px 2px,
+    linear-gradient(#f2f5c4,#f2f5c4) top right / 2px 7px,
+    linear-gradient(#f2f5c4,#f2f5c4) bottom left / 7px 2px,
+    linear-gradient(#f2f5c4,#f2f5c4) bottom left / 2px 7px;
+  background-repeat:no-repeat; filter:drop-shadow(0 1px 2px #152e3a);
+  transition:transform .18s;
+}
+.scene-peek {position:absolute; left:5%; bottom:10%; pointer-events:none;
+  padding:3px 7px; color:#fffce5; background:#16353ee8; border-left:2px solid #e7ef9d;
+  font:600 12px/1.5 var(--sans); opacity:0; transform:translateY(4px); transition:opacity .18s,transform .2s;}
+#pin-scenery:is(:hover,:focus-visible) .scene-peek {opacity:1; transform:none;}
+#pin-scenery:is(:hover,:focus-visible)::after {transform:scale(1.16);}
+#pin-scenery:focus-visible {outline:0; box-shadow:inset 0 0 0 3px #e8f490;}
+.scenic-pin .pin-caption {padding:0 68px 0 13px; margin:0; min-height:41px; display:flex; align-items:center;}
+#region-pin.scenic-pin #pin-title {font-size:18px; transform:none;}
+.scenic-pin #pin-clue {display:none;}
+.scenic-pin #dossier-open,.scenic-pin #pin-close {top:auto; bottom:0; height:41px;}
+.scenic-pin #dossier-open {right:38px; width:auto; padding-right:8px;}
+.scenic-pin #dossier-open::before {content:"地区档案"; margin-right:5px; font:500 12px/1.3 var(--sans); color:#d0ded8; opacity:0; transition:opacity .16s;}
+.scenic-pin #dossier-open:is(:hover,:focus-visible)::before {opacity:1;}
+.scenic-pin #pin-close {width:38px;}
+.relation-scenery {border:0; padding:4px 0; color:#d5e4df; background:none; cursor:zoom-in;
+  font:600 12px/1.4 var(--sans); text-underline-offset:3px; white-space:nowrap; transition:color .16s;}
+.relation-scenery:hover,.relation-scenery:focus-visible {color:#f4f6ad; text-decoration:underline;}
+.relation-scenery[hidden] {display:none;}
+#field-guide-dialog.scene-dialog {
+  width:min(1080px,94vw); height:fit-content; max-height:92dvh; background:#172e38;
+  border:1px solid #91a9ad; box-shadow:0 12px 86px #10242ed4;
+}
+#field-guide-dialog.scene-dialog[open] {animation:scene-arrives .23s cubic-bezier(.16,.77,.23,1);}
+.scene-dialog .guide-bar {padding:4px 9px 4px 14px; min-height:42px;
+  background:linear-gradient(110deg,#314e59,#19333c 62%); border-bottom:1px solid #d3ebac70;}
+#field-guide-title {font-weight:650;}
+.scene-source {margin-left:auto; font:500 13px/1.4 var(--sans); color:#dae7bf; text-decoration:none;}
+.scene-source:hover,.scene-source:focus-visible {text-decoration:underline;}
+.scene-source[hidden] {display:none;}
+#field-guide-dialog.scene-dialog > iframe {display:block; flex:none; height:min(calc(42vw + 58px),536px,calc(92dvh - 56px));}
+.scene-dialog > terra-scenery {width:100%; aspect-ratio:852/360; max-height:calc(92dvh - 56px); touch-action:none; cursor:crosshair;}
+.scene-dialog > terra-scenery:focus-visible {outline:2px solid #e5ec9d; outline-offset:-3px;}
+@keyframes scene-arrives {from {opacity:.2; transform:translateY(8px) perspective(1000px) rotateX(-4deg) scale(.98);} to {opacity:1; transform:none;}}
+@media(max-width:700px) {
+  #region-pin.scenic-pin #pin-card {width:clamp(196px,55vw,252px);}
+  #field-guide-dialog.scene-dialog {width:calc(100vw - 14px);}
+  .scene-dialog .guide-bar {flex-wrap:wrap; gap:4px 8px; padding:4px 8px;}
+  .scene-dialog #field-guide-title {font-size:13px;}
+  .scene-dialog .scene-source {font-size:12px;}
+  .scene-dialog .guide-bar button {font-size:12px; padding:0 3px;}
+  #field-guide-dialog.scene-dialog > iframe {height:min(calc(43vw + 115px),calc(92dvh - 65px));}
+}
+@media(hover:none) {.scene-peek,.scenic-pin #dossier-open::before {opacity:1; transform:none;}}
+@media(prefers-reduced-motion:reduce) {
+  #field-guide-dialog.scene-dialog[open] {animation:none;}
+  .scene-peek,#pin-scenery::after,.relation-scenery {transition:none;}
+}

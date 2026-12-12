@@ -1,0 +1,219 @@
+/* Typography and instruments on the illuminated relief plate. */
+:root {
+  --optical-ink: #10272e;
+  --optical-dark: #142b32;
+  --optical-light: #e2eff1;
+  --optical-signal: #e2f683;
+  --optical-ease: cubic-bezier(.18,.8,.22,1);
+}
+.mast.atlas-mast { gap:12px; }
+.atlas-mast .map-signature {
+  display:inline-flex; position:relative; align-items:flex-start; gap:8px; height:auto;
+  border:0; padding:0 2px 2px 0; clip-path:none; box-shadow:none;
+  color:var(--optical-ink); background:none; backdrop-filter:none;
+}
+.atlas-mast .map-signature::after { display:none; }
+.map-signature .signature-type { display:grid; gap:4px; padding:0; text-align:left; }
+.map-signature .signature-type b {
+  display:block; color:inherit; font:1000 clamp(39px,3.3vw,58px)/.78 "Arial Black",Arial,sans-serif;
+  letter-spacing:-.095em; transform:skewX(-6deg); transform-origin:0 100%;
+}
+.map-signature .signature-type small {
+  display:flex; align-items:center; gap:7px; color:inherit;
+  font:750 12px/1.1 var(--sans); letter-spacing:.12em;
+}
+.map-signature .signature-type small::before { content:""; width:17px; height:4px; background:currentColor; }
+.map-signature .signature-plate { width:20px; height:21px; margin-top:-1px; transition:translate .24s var(--optical-ease); }
+.atlas-mast .map-signature:is(:hover,:focus-visible):not(:disabled) { color:#102126; }
+.atlas-mast .map-signature:is(:hover,:focus-visible) .signature-plate { translate:0 -3px; }
+body:has(#atlas:not(.film-palette)) .map-signature { color:#e1eddb; }
+.atlas-mast .map-signature:focus-visible { outline:2px solid currentColor; outline-offset:4px; }
+
+.atlas-mast .archive-rail {
+  border:0; border-left:2px solid var(--optical-dark); box-shadow:none;
+  color:var(--optical-ink); background:rgb(194 217 221 / .75); backdrop-filter:blur(9px);
+}
+.archive-rail button, .archive-rail #field-guide-nav {
+  height:35px; color:var(--optical-ink); border-color:rgb(29 58 66 / .22);
+}
+.archive-rail .archive-action { --strip-width:48px; background:var(--optical-dark); color:#edf4f3; }
+.archive-rail .archive-action .contact-strip { gap:1px; padding:5px 2px; }
+.archive-rail .contact-strip img:nth-child(n+3) { display:none; }
+.archive-rail .contact-strip::before,.archive-rail .contact-strip::after { left:3px; right:3px; height:1px; }
+.archive-rail .contact-strip::before { top:2px; }
+.archive-rail .contact-strip::after { bottom:2px; }
+.archive-rail .contact-caption { display:flex; align-items:center; gap:6px; padding:0 8px; }
+.archive-rail .contact-caption > span:last-child { font:650 12px/1 var(--sans); }
+.archive-rail .contact-count b { font:700 15px/.95 var(--mono); }
+.archive-rail .contact-count i { display:none; }
+.archive-rail .rail-icon { width:34px; }
+.archive-rail button:is(:hover,:focus-visible):not(:disabled) { background:#1b343c; color:var(--optical-signal); }
+#atlas #layer-open, #atlas .zoom-group, #chronometer .ct-mode-switch, #chronometer .ct-panel {
+  border:1px solid #b2cbd075;
+  background:linear-gradient(112deg,rgb(69 96 105 / .66),transparent 70%),rgb(14 34 42 / .91);
+  box-shadow:inset 0 1px 0 #d6f2f323,0 2px 7px #09232f30;
+}
+#atlas #layer-open { height:35px; border-radius:0; border-left:2px solid var(--optical-signal); padding:0 11px; }
+#atlas .zoom-group { border-radius:0; border-top:2px solid #dce9e8; }
+#atlas .zoom-group button { height:31px; }
+#chronometer .ct-mode-switch { border-radius:0; padding:2px; }
+#chronometer .ct-mode-switch button { border-radius:0; min-height:34px; }
+#chronometer .ct-mode-switch::before { background:#e1f39517; border-radius:0; }
+#chronometer .ct-panel { border-radius:0; border-left:2px solid var(--optical-signal); }
+
+/* Country names remain screen-space type. The reticle sits at the projected coordinate. */
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active),
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked {
+  color:#f5fbfa; text-shadow:none; gap:0;
+}
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active) > span,
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked > span {
+  display:inline-flex; position:relative; flex-direction:row; align-items:baseline;
+  gap:7px; padding:3px 8px 3px 15px; min-width:45px; min-height:18px; white-space:nowrap;
+  color:#f5fbfa; text-shadow:none; outline:0; background:rgb(13 31 38 / .94);
+  transition:background-color .17s, color .17s, box-shadow .17s;
+}
+#atlas:not(.in-history) #marks .marker[data-place] strong {
+  font-size:13px; line-height:1.06; font-weight:650; letter-spacing:.045em; text-decoration:none;
+}
+#atlas:not(.in-history) #marks .marker[data-place] small { display:none; }
+#atlas:not(.in-history) #marks.close-scale .marker[data-place] small {
+  display:inline; color:#bdd5d6; font:600 9px/1.1 var(--mono); letter-spacing:.03em;
+}
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active) .node,
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked .node {
+  display:block; position:absolute; z-index:1; left:4px; top:50%; width:4px; height:4px;
+  transform:translateY(-50%); border-radius:0; border:0; outline:0; background:#c3d9dc; box-shadow:none;
+}
+#atlas:not(.in-history) #marks .marker[data-place] .node::after { display:none; }
+#atlas:not(.in-history) #marks .marker.special:not(.active) .node { background:var(--optical-signal); }
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) > span { display:none; }
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) {
+  width:13px; min-width:13px;
+}
+#atlas:not(.in-history) #marks.continental .marker[data-place]:not(.active):not(.special) .node {
+  background:#283f47; outline:1px solid #e3f1ed;
+}
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active):is(.over,:hover,:focus-visible) > span,
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked > span {
+  background:var(--optical-signal); color:#152b30; box-shadow:0 2px 0 #445a4b;
+}
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active):is(.over,:hover,:focus-visible) :is(.node,small),
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked small { color:#2c4448; }
+#atlas:not(.in-history) #marks .marker[data-place]:not(.active):is(.over,:hover,:focus-visible) .node,
+#atlas.has-relations:not(.in-history) #marks .marker.rel-linked .node { background:#203b43; }
+#atlas.in-history #marks .time-place > span {
+  background:#183640ed; color:#eff5ee; text-shadow:none;
+  padding:3px 7px 3px 6px; border-left:2px solid #c4d6b4;
+}
+#atlas.in-history #marks .time-place .node { width:7px; height:7px; }
+.film-palette #pin-leader { stroke:#566933; stroke-width:1.55; }
+.pin-material::before {
+  background:linear-gradient(115deg,rgba(64,101,113,.87),rgba(17,43,53,.94) 59%,rgba(32,62,69,.88));
+  box-shadow:inset 0 1px #effcfaad,inset 0 -2px #78949ca6;
+}
+.pin-material::after { background:linear-gradient(transparent 70%,#8ba6ac 95%,#47656d); }
+#pin-card .pin-sheet, #pin-card:hover .pin-sheet { transform:none; }
+#pin-card .pin-material {
+  transform:rotate(var(--roll)) perspective(580px) rotateY(calc(var(--yaw) + var(--turn,0deg))) rotateX(calc(10deg + var(--tip,0deg)));
+}
+#pin-card:hover .pin-material {
+  transform:rotate(calc(var(--roll) - var(--lift))) perspective(580px) rotateY(calc(var(--yaw) + var(--turn,0deg))) rotateX(calc(10deg + var(--tip,0deg)));
+}
+#region-pin:not(.event-pin) .pin-sheet { min-height:49px; }
+#region-pin:not(.event-pin) #pin-title { font-size:20px; }
+
+/* An open evidence record stays on the same etched plane as its connector. */
+.relation-branch header { border-radius:0; border-left:2px solid var(--optical-signal); }
+.relation-list button { border-radius:0; border-color:#b5cdd163; }
+.relation-list button[aria-pressed="true"] { background:#203d45f5; }
+.relation-leaf {
+  border-radius:0; border:0; padding:4px 0 6px;
+  clip-path:polygon(0 6px,31% 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%);
+  background:linear-gradient(117deg,rgba(77,110,122,.7),transparent 53%),rgba(14,37,46,.94);
+  box-shadow:inset 2px 0 #c4dfe4a6,inset 0 -3px #7c9ba6;
+}
+.relation-wires path { stroke:#3c6470; }
+.relation-wires .source { stroke:#344d51; }
+.relation-wires .temporal { stroke:#6b723b; }
+.relation-hit-layer {
+  position:absolute; inset:0; z-index:1; width:100%; height:100%;
+  pointer-events:none; overflow:hidden;
+}
+.relation-hit-layer [data-wire] { outline:none; }
+.relation-hit-layer:empty { display:none; }
+.wire-stroke-hit { fill:none; stroke:transparent; stroke-width:16px; pointer-events:stroke; cursor:pointer; }
+.wire-end-hit { fill:transparent; pointer-events:fill; cursor:pointer; }
+#atlas.cross-region #map-relations { z-index:auto; }
+#atlas.cross-region #marks { z-index:2; }
+.cross-region .relation-wires { z-index:1; }
+.cross-region .relation-labels { position:absolute; inset:0; z-index:3; pointer-events:none; }
+.cross-region .relation-dock { z-index:3; }
+.cross-region .relation-wires .wire-dot {
+  fill:#e4f391; stroke:#384b38; stroke-width:1.4; pointer-events:none;
+}
+.cross-region .relation-wires .wire-dot.mentioned { fill:#dceeed; stroke:#41606a; }
+.cross-region .relation-wires g path { transition:stroke-width .16s, stroke .16s; }
+.cross-region .relation-wires .wire-current path { stroke:#415c52; stroke-width:2; }
+.cross-region .relation-wires .wire-hot path { stroke:#284b57; stroke-width:3.4; }
+.cross-region .relation-wires .wire-hot .wire-dot { stroke:#24383f; stroke-width:2; fill:var(--optical-signal); }
+#atlas:not(.film-palette).cross-region .relation-wires .wire-hot path { stroke:#e1f68d; }
+#atlas.cross-region.has-relations:not(.in-history) #marks .marker.rel-linked:not(.wire-hot):not(.wire-current) > span {
+  background:#163944; color:#ebf6f3; box-shadow:inset 0 -1px #cde5e4;
+}
+#atlas.cross-region.has-relations #marks .marker.rel-linked.wire-hot > span {
+  color:#183139; background:#edfc99; box-shadow:0 0 0 2px #425e5c;
+}
+.cross-region .relation-labels [data-wire-hint] {
+  width:max-content; max-width:min(190px,62vw); padding:3px 6px;
+  border:0; border-left:2px solid #e0f08d; background:#1e3841f5; color:#f0f6e9;
+  font:600 12px/1.35 var(--sans); opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity .14s, visibility 0s linear .14s;
+}
+.cross-region .relation-labels [data-wire-hint]:is([data-hot],[data-current]) {
+  visibility:visible; opacity:1; transition-delay:0s;
+}
+@media(pointer:coarse) {
+  .wire-stroke-hit { stroke-width:28px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .cross-region .relation-wires g path,.cross-region .relation-labels [data-wire-hint] { transition:none; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #map-relations:not([hidden]) .relation-wires {
+    animation:trace-across 320ms var(--optical-ease) both;
+  }
+  #map-relations:not([hidden]) .relation-leaf {
+    animation:lift-evidence 240ms 80ms var(--optical-ease) both;
+  }
+  @keyframes trace-across { from { clip-path:inset(0 100% 0 0); } to { clip-path:inset(0); } }
+  @keyframes lift-evidence { from { opacity:0; translate:0 7px; } to { opacity:1; translate:0 0; } }
+}
+
+@media (min-width:760px) {
+  .mast.atlas-mast { inset:max(3.6vh,env(safe-area-inset-top)) auto auto max(3.4vw,env(safe-area-inset-left)); }
+  .atlas-mast .archive-rail { position:fixed; left:max(3.4vw,env(safe-area-inset-left)); bottom:max(25px,env(safe-area-inset-bottom)); }
+  #atlas .layer-tools { top:max(3.6vh,env(safe-area-inset-top)); right:max(3.4vw,env(safe-area-inset-right)); }
+  #atlas .navigation-tools { bottom:max(24px,env(safe-area-inset-bottom)); right:max(3.4vw,env(safe-area-inset-right)); }
+  #chronometer { bottom:max(24px,env(safe-area-inset-bottom)); }
+}
+@media (max-width:759px) {
+  .mast.atlas-mast { gap:9px; }
+  .map-signature .signature-type b { font-size:36px; }
+  .map-signature .signature-type small { font-size:11px; }
+  .map-signature .signature-plate { width:15px; height:16px; }
+  .archive-rail button, .archive-rail #field-guide-nav { height:36px; }
+  .archive-rail .archive-action { --strip-width:26px; }
+  .archive-rail .contact-strip img:nth-child(n+2) { display:none; }
+  .archive-rail .contact-caption { padding:0 6px; gap:4px; }
+  .archive-rail .rail-icon { width:35px; }
+  #atlas:not(.in-history) #marks .marker[data-place] strong { font-size:12px; }
+  #atlas:not(.in-history) #marks .marker[data-place]:not(.active) > span { min-height:17px; padding:3px 6px 3px 13px; }
+  #chronometer button.ct-date {
+    font-size:14px; line-height:1.2; white-space:normal; text-overflow:clip; overflow-wrap:anywhere;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .signature-plate, #atlas #marks .marker[data-place] > span { transition:none !important; }
+  .atlas-mast .map-signature:is(:hover,:focus-visible) .signature-plate { translate:none; }
+}

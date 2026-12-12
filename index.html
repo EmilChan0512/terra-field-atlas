@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#dbe9ed" />
+    <meta name="description" content="探索泰拉大陆，沿实地标记查阅《明日方舟》世界设定与十八部影像档案。" />
+    <title>泰拉地图集 · Terra Atlas</title>
+    <link rel="icon" href="mark.svg?rev=2" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css?rev=2" />
+    <link rel="stylesheet" href="chrome.css" />
+    <link rel="stylesheet" href="projection.css?rev=11" />
+    <link rel="stylesheet" href="place-preview.css?rev=11" />
+    <link rel="stylesheet" href="archive-glass.css" />
+    <link rel="stylesheet" href="chronometer.css?rev=11" />
+    <script defer src="map/geography.js"></script>
+    <script defer src="map/landmarks.js"></script>
+    <script defer src="lore.js?rev=5"></script>
+    <script defer src="episodes.js?rev=4"></script>
+    <script defer src="story-links.js?rev=3"></script>
+    <script defer src="original-sources.js?rev=5"></script>
+    <script defer src="timeline-data.js?rev=4"></script>
+    <script defer src="knowledge-data.js?rev=6"></script>
+    <script defer src="narrative-notes.js?rev=7"></script>
+    <script defer src="victoria-history.js?rev=11"></script>
+    <script defer src="south-history.js?rev=11"></script>
+    <script defer src="ursus-history.js?rev=11"></script>
+    <script defer src="library-data.js"></script>
+    <script defer src="library.js"></script>
+    <link rel="stylesheet" href="library.css" />
+    <script defer src="history-scope.js?rev=11"></script>
+    <link rel="stylesheet" href="relations.css?rev=7" />
+    <script defer src="field-guide/region-scenes.js"></script>
+    <script defer src="relations.js?rev=11"></script>
+    <script defer src="chronometer.js?rev=11"></script>
+    <script defer src="archive-motion.js"></script>
+    <script defer src="map/terrain-renderer.js?rev=9"></script>
+    <script defer src="region-pin.js?rev=11"></script>
+    <script defer src="atlas.js?rev=11"></script>
+    <link rel="stylesheet" href="field-guide/viewer.css?rev=8" />
+    <link rel="stylesheet" href="relief-interface.css?rev=7" />
+    <link rel="stylesheet" href="field-guide/region-scenes.css" />
+    <script defer src="field-guide/viewer.js?rev=8"></script>
+  </head>
+  <body>
+    <header class="mast atlas-mast">
+      <h1 class="plate-name">
+        <button
+          id="map-nav"
+          class="map-signature"
+          type="button"
+          aria-label="泰拉地图集，返回全图"
+          title="返回泰拉全图"
+        >
+          <span class="signature-type"><b lang="en">TERRA</b><small>泰拉地图集</small></span>
+          <svg class="signature-plate" viewBox="0 0 27 28" fill="none" aria-hidden="true">
+            <path fill="currentColor" d="m0 9 12-7 10 5-12 7zm0 4 10 5 15-9v3l-15 9-10-5zm0 7 10 5 15-9v3l-15 9-10-5z"/>
+          </svg>
+        </button>
+      </h1>
+      <div class="archive-rail" role="group" aria-label="档案工具">
+        <button id="film-nav" type="button" class="archive-action" aria-label="影像索引" title="影像索引">
+          <span class="contact-strip" aria-hidden="true">
+            <img src="stills/p7.webp" alt="" /><img src="stills/p13.webp" alt="" /><img
+              src="stills/p9.webp"
+              alt=""
+            />
+          </span>
+          <span class="contact-caption"
+            ><span class="contact-count"><i data-icon="film"></i><b>18</b></span
+            ><span>影像索引</span></span
+          >
+        </button>
+        <button id="field-guide-nav" type="button" data-field-guide="field-guide/index.html" aria-label="地点与生物图鉴" title="地点与生物图鉴">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4.8c3.2-1.1 6.1-.7 9 1.1 2.9-1.8 5.8-2.2 9-1.1V19c-3.2-1.1-6.1-.7-9 1.1C9.1 18.3 6.2 17.9 3 19zM12 6v14"/></svg><span class="guide-nav-label">图鉴</span>
+        </button>
+        <button id="search-open" type="button" class="rail-icon" aria-label="搜索档案" title="搜索档案（/）">
+          <i data-icon="search"></i>
+        </button>
+        <button id="help" type="button" class="rail-icon" aria-label="地图使用说明" title="地图使用说明">
+          <i data-icon="info"></i>
+        </button>
+      </div>
+    </header>
+    <main id="atlas" class="film-palette">
+      <div id="field" tabindex="0" aria-label="泰拉交互地图，方向键平移，加减键缩放">
+        <canvas id="terrain-canvas" aria-hidden="true"></canvas>
+        <svg id="territories" viewBox="0 0 1600 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <svg id="era-geography" aria-hidden="true"><g id="era-event-links"></g></svg>
+        <div id="marks"></div>
+      </div>
+      <div id="region-pin" hidden>
+        <svg class="pin-link" aria-hidden="true">
+          <path id="pin-leader" pathLength="1" />
+        </svg>
+        <article id="pin-card" aria-labelledby="pin-title">
+          <div class="pin-arrival">
+            <div class="pin-sheet">
+              <span class="pin-material" aria-hidden="true"></span>
+              <img id="pin-photo" alt="" hidden />
+              <button id="pin-scenery" type="button" hidden></button>
+              <div class="pin-caption">
+                <span id="pin-date" hidden></span>
+                <h2 id="pin-title"></h2>
+                <p id="pin-clue"></p>
+              </div>
+              <button type="button" id="dossier-open" aria-label="查阅地区档案" aria-describedby="pin-clue">
+                <i data-icon="expand"></i>
+              </button>
+              <button type="button" id="pin-close" aria-label="收起地区卡片">
+                <i data-icon="close"></i>
+              </button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <section id="map-relations" aria-label="地图关系" hidden></section>
+      <section id="chronometer" aria-label="泰拉历史时间轴"></section>
+      <div class="layer-tools">
+        <button id="layer-open" aria-label="地图图层" aria-controls="layers" aria-expanded="false">
+          <i data-icon="layers"></i> 图层 <i data-icon="chev"></i>
+        </button>
+        <div id="layers" hidden>
+          <label><input type="checkbox" id="show-minor" checked /> 地理标记</label>
+          <label><input type="checkbox" id="show-film" checked /> 专题影像标记</label>
+          <label><input type="checkbox" id="show-past" /> 历史与边境标记</label>
+          <label><input type="checkbox" id="film-colors" checked /> 原片风格配色</label>
+          <button id="compare"><i data-icon="scan"></i> 对照原片地图</button>
+        </div>
+      </div>
+      <div class="navigation-tools" role="group" aria-label="地图视野">
+        <div class="compass" aria-label="地图上方为北" role="img">
+          <b>N</b>
+          <svg viewBox="0 0 44 44" aria-hidden="true">
+            <path d="M5 22h8m18 0h8M22 38v3" fill="none" stroke="currentColor" stroke-width="1" />
+            <circle
+              cx="22"
+              cy="22"
+              r="15"
+              fill="none"
+              stroke="currentColor"
+              stroke-width=".65"
+              stroke-dasharray="1.2 3"
+            />
+            <path d="m22 2 5 21-5 15-5-15Z" fill="#26353a" stroke="#26353a" stroke-linejoin="round" />
+            <path d="m22 2 5 21-5-3-5 3Z" fill="#e5f839" stroke="#26353a" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="zoom-group">
+          <button type="button" aria-label="放大地图" id="zoom-in" title="放大地图">
+            <i data-icon="plus"></i>
+          </button>
+          <span id="scale" aria-label="当前缩放比例">100%</span>
+          <button type="button" aria-label="缩小地图" id="zoom-out" title="缩小地图">
+            <i data-icon="minus"></i>
+          </button>
+          <button type="button" aria-label="复位地图" id="reset" title="复位地图">
+            <i data-icon="locate"></i>
+          </button>
+        </div>
+      </div>
+    </main>
+    <dialog id="field-guide-dialog" aria-labelledby="field-guide-title">
+      <div class="guide-bar"><span id="field-guide-title">地点与生物图鉴</span>
+        <a class="scene-source" target="_blank" rel="noopener" hidden></a>
+        <button type="button" aria-label="关闭图鉴，返回地图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>返回地图</button>
+      </div>
+    </dialog>
+    <div id="scrim" hidden></div>
+    <aside id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" hidden>
+      <div class="drawer-bar">
+        <button id="panel-back" aria-label="返回上层"><i data-icon="back"></i></button
+        ><span id="drawer-kicker">FIELD ARCHIVE</span
+        ><button id="panel-close" aria-label="关闭浮层"><i data-icon="close"></i></button>
+      </div>
+      <div id="drawer-content"></div>
+    </aside>
+    <noscript
+      >请启用 JavaScript 探索地图。<a href="https://www.bilibili.com/video/BV1Ee41127kZ/"
+        >在哔哩哔哩观看合集</a
+      ></noscript
+    >
+  </body>
+</html>

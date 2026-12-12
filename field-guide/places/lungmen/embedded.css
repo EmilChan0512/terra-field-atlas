@@ -1,0 +1,10 @@
+.from-atlas body {background:#172e38; padding:0; margin:0;}
+.from-atlas .shell {width:100%; max-width:none; padding:0; margin:0;}
+.from-atlas .masthead,.from-atlas .identity,.from-atlas .caption {display:none;}
+.from-atlas .instrument {background:#1c3641; color:#e2ebe2; border-color:#638089;}
+.from-atlas .mode {color:#d3deda; background:transparent; border-color:#789098;}
+.from-atlas .mode[aria-pressed=true] {color:#f2edb0; border-color:#c1cb8d; background:#344b4c;}
+.from-atlas .tuning,.from-atlas .fullscreen,.from-atlas #depth-value {color:#d9e3d7;}
+.from-atlas #depth {accent-color:#dce796;}
+.from-atlas #viewfinder {max-height:calc(100dvh - 65px); margin:auto;}
+@media(max-width:700px) {.from-atlas #viewfinder {max-height:calc(100dvh - 100px);}}

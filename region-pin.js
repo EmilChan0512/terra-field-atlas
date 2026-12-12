@@ -1,0 +1,185 @@
+"use strict";
+
+window.createRegionPin = function createRegionPin() {
+  const root = document.getElementById("region-pin");
+  const card = document.getElementById("pin-card");
+  const arrival = card.querySelector(".pin-arrival");
+  const leader = document.getElementById("pin-leader");
+  const photo = document.getElementById("pin-photo");
+  const scenery = document.getElementById("pin-scenery");
+  const date = document.getElementById("pin-date");
+  const clue = document.getElementById("pin-clue");
+  const action = document.getElementById("dossier-open");
+  const closeButton = document.getElementById("pin-close");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const snap = (n) => Math.round(n * devicePixelRatio) / devicePixelRatio;
+  const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
+  const ease = "cubic-bezier(.2,.74,.22,1)";
+  let width = 0, height = 0, obstacles = [];
+  let corner = null, entrance = null, trace = null, closing = null;
+
+  function measure() {
+    width = card.offsetWidth;
+    height = card.offsetHeight;
+    obstacles = [...document.querySelectorAll(
+      ".atlas-mast,.layer-tools,.navigation-tools,#chronometer[data-open=true] .ct-panel,.ct-mode-switch"
+    )].filter(el => !el.hidden).map(el => el.getBoundingClientRect());
+  }
+
+  function resetTilt() {
+    card.style.removeProperty("--turn");
+    card.style.removeProperty("--tip");
+    card.style.removeProperty("--light");
+  }
+  card.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || reduced.matches) return;
+    const box = card.getBoundingClientRect();
+    const u = clamp((event.clientX - box.left) / box.width, 0, 1);
+    const v = clamp((event.clientY - box.top) / box.height, 0, 1);
+    card.style.setProperty("--turn", ((u - .5) * 11).toFixed(2) + "deg");
+    card.style.setProperty("--tip", ((.5 - v) * 10).toFixed(2) + "deg");
+    card.style.setProperty("--light", (u * 84 + 8).toFixed(1) + "%");
+  });
+  card.addEventListener("pointerleave", resetTilt);
+
+  function show(place, record, art, event = null) {
+    if (closing) {
+      closing.onfinish = null;
+      closing.cancel();
+      closing = null;
+    }
+    const wasVisible = !root.hidden && !root.inert;
+    const samePlace = wasVisible && card.dataset.region === place.id;
+    if (!samePlace) corner = null;
+    root.hidden = false;
+    root.inert = false;
+    root.classList.toggle("event-pin", !!event);
+    root.classList.toggle("world-event", !!event && !event.regions.length);
+    document.getElementById("pin-title").textContent = event?.title || record.name;
+    date.hidden = !event;
+    date.textContent = event?.date || "";
+    clue.hidden = !!event;
+    clue.textContent = record.clue || "";
+    photo.hidden = !event || !art;
+    const scene = !event && window.atlasScenery.get(place.id);
+    scenery.hidden = !scene;
+    root.classList.toggle("scenic-pin",!!scene);
+    if (scene && scenery.dataset.sceneOpen !== place.id) {
+      scenery.dataset.sceneOpen = place.id;
+      scenery.setAttribute("aria-label","展开"+scene.title);
+      const caption = document.createElement("span");
+      caption.className = "scene-peek";
+      caption.textContent = scene.name;
+      scenery.replaceChildren(window.atlasScenery.view(place.id),caption);
+    } else if (!scene && scenery.hasChildNodes()) {
+      scenery.replaceChildren();
+      delete scenery.dataset.sceneOpen;
+      scenery.removeAttribute("aria-label");
+    }
+    photo.classList.toggle("memory-scene", !!event?.grayscale);
+    if (event && art) {
+      photo.src = art;
+      photo.alt = event.imageAlt || event.title + " · 原片画面";
+    } else {
+      photo.removeAttribute("src");
+      photo.alt = "";
+    }
+    action.setAttribute("aria-label", event ? "查阅历史事件" : "查阅地区档案");
+    action.setAttribute("aria-describedby", event ? "pin-date pin-title" : "pin-title pin-clue");
+    closeButton.setAttribute("aria-label", event ? "收起事件卡片" : "收起地区卡片");
+    card.dataset.region = place.id;
+    resetTilt();
+    measure();
+    entrance?.cancel();
+    trace?.cancel();
+    if (reduced.matches) return;
+    if (!samePlace && !root.classList.contains("world-event")) {
+      trace = leader.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 200, easing: ease });
+    }
+    entrance = arrival.animate([
+      { opacity: 0, transform: samePlace ? "translateY(3px)" : "perspective(550px) rotateX(-39deg) scale(.94)" },
+      { opacity: 1, transform: "none" }
+    ], { duration: samePlace ? 210 : 320, delay: samePlace ? 0 : 65, fill: "backwards", easing: ease });
+  }
+
+  function overlap(left, top, side, rects) {
+    // The free edge projects outward and upward from the hinge at rest.
+    const right = left + width + (side === 1 ? width * .09 : 2);
+    const bottom = top + height + 3;
+    left -= side === -1 ? width * .09 : 2;
+    top -= width * .10;
+    return rects.reduce((sum, r) => sum +
+      Math.max(0, Math.min(right, r.right + 4) - Math.max(left, r.left - 4)) *
+      Math.max(0, Math.min(bottom, r.bottom + 4) - Math.max(top, r.top - 4)) * (r.weight ?? 1), 0);
+  }
+  function position(x, y, w, h, subjects = []) {
+    if (root.hidden) return;
+    const margin = Math.ceil(width * .09) + (w < 580 ? 7 : 11);
+    if (root.classList.contains("world-event")) {
+      root.style.visibility = "";
+      card.dataset.side = "left";
+      card.style.removeProperty("--pivot");
+      card.style.left = snap(w - width - margin) + "px";
+      const toolbar = obstacles[0];
+      card.style.top = snap((toolbar?.bottom ?? 77) + 18) + "px";
+      return;
+    }
+    const outside = x < -5 || y < -5 || x > w + 5 || y > h + 5;
+    root.style.visibility = outside ? "hidden" : "";
+    if (outside) return;
+    const dx = w < 580 ? 32 : 59;
+    const dy = w < 580 ? 23 : 30;
+    const rects = obstacles.concat(subjects);
+    let best;
+    for (const side of [1, -1]) {
+      for (const above of [true, false]) {
+        for (const [slide, rise] of [[0, 0], [-width / 2, 0], [0, 28], [-width / 2, 28], [28, 36], [0, 54]]) {
+          const idealX = (side === 1 ? x + dx : x - dx - width) + side * slide;
+          const idealY = above ? y - dy - height - rise : y + dy + rise;
+          const left = clamp(idealX, margin, w - width - margin);
+          const top = clamp(idealY, margin, h - height - margin);
+          const coversPoint = x > left - 9 && x < left + width + 9 && y > top - 9 && y < top + height + 9;
+          const score = Math.abs(idealX - left) + Math.abs(idealY - top) +
+            Math.abs(slide) * .18 + rise * .6 + overlap(left, top, side, rects) * .18 +
+            (coversPoint ? 1500 : 0) + (above ? 0 : 9) + (side === 1 ? 0 : 4) +
+            (corner && (corner.side !== side || corner.above !== above) ? 16 : 0);
+          if (!best || score < best.score) best = { left, top, side, above, score };
+        }
+      }
+    }
+    corner = best;
+    const left = snap(best.left), top = snap(best.top);
+    card.dataset.side = best.side === 1 ? "right" : "left";
+    card.style.left = left + "px";
+    card.style.top = top + "px";
+    // Both glass transforms pivot on this edge, so even a tilted face meets the line.
+    let jointX = x < left ? 0 : width;
+    let jointY = height / 2;
+    if (x >= left && x <= left + width) {
+      jointX = clamp(x - left + 18 * best.side, 14, width - 14);
+      jointY = y < top ? 0 : height;
+    }
+    card.style.setProperty("--pivot", jointX + "px " + jointY + "px");
+    leader.setAttribute("d", "M" + snap(x) + " " + snap(y) + "L" + snap(left + jointX) + " " + snap(top + jointY));
+    return {x:snap(left+jointX), y:snap(top+jointY)};
+  }
+
+  function hide() {
+    if (root.hidden || root.inert) return;
+    root.inert = true;
+    entrance?.cancel();
+    trace?.cancel();
+    resetTilt();
+    if (reduced.matches) {
+      root.hidden = true;
+      return;
+    }
+    entrance = arrival.animate([{ opacity: 1 }, { opacity: 0, transform: "perspective(550px) rotateX(-18deg) scale(.97)" }],
+      { duration: 140, easing: "ease-in", fill: "forwards" });
+    trace = leader.animate([{ strokeDashoffset: 0 }, { strokeDashoffset: 1 }],
+      { delay: 55, duration: 115, easing: "ease-in", fill: "forwards" });
+    closing = root.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 90, duration: 90 });
+    closing.onfinish = () => { root.hidden = true; root.style.visibility = ""; closing = null; };
+  }
+  return { show, position, measure, hide };
+};
