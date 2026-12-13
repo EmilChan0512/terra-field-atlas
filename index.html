@@ -7,52 +7,35 @@
     <meta name="description" content="探索泰拉大陆，沿实地标记查阅《明日方舟》世界设定与十八部影像档案。" />
     <title>泰拉地图集 · Terra Atlas</title>
     <link rel="icon" href="mark.svg?rev=2" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css?rev=2" />
-    <link rel="stylesheet" href="chrome.css" />
-    <link rel="stylesheet" href="projection.css?rev=11" />
-    <link rel="stylesheet" href="place-preview.css?rev=11" />
-    <link rel="stylesheet" href="archive-glass.css?rev=22" />
-    <link rel="stylesheet" href="chronometer.css?rev=22" />
-    <script defer src="map/geography.js"></script>
-    <script defer src="map/landmarks.js"></script>
-    <script defer src="lore.js?rev=5"></script>
-    <script defer src="episodes.js?rev=4"></script>
-    <script defer src="story-links.js?rev=3"></script>
-    <script defer src="original-sources.js?rev=21"></script>
-    <script defer src="timeline-data.js?rev=21"></script>
-    <script defer src="knowledge-data.js?rev=6"></script>
-    <script defer src="narrative-notes.js?rev=7"></script>
-    <script defer src="victoria-history.js?rev=11"></script>
-    <script defer src="south-history.js?rev=11"></script>
-    <script defer src="ursus-history.js?rev=11"></script>
-    <script defer src="regional-history-r14.js"></script>
-    <script defer src="regional-history-r15.js"></script>
-    <script defer src="regional-history-r16.js"></script>
-    <script defer src="regional-history-r17.js"></script>
-    <script defer src="regional-history-r18.js"></script>
-    <script defer src="regional-history-r19.js"></script>
-    <script defer src="regional-history-r20.js"></script>
-    <script defer src="regional-history-r21.js"></script>
+    <script>
+      // Start only the requested relief plate while the map code downloads.
+      const plate = document.createElement("link");
+      plate.rel = "preload";
+      plate.as = "image";
+      plate.href = new URLSearchParams(location.hash.slice(1)).has("period")
+        ? "map/terrain-history.webp?rev=6" : "map/terrain-film.webp?rev=6";
+      document.head.append(plate);
+      // A dropped connection must not leave a half-initialised map.
+      document.head.addEventListener("error", event => {
+        const tag = event.target;
+        if (!tag.matches("script[src],link[rel=stylesheet]") || tag.dataset.retry) return;
+        const retry = document.createElement(tag.localName);
+        retry.dataset.retry = "1";
+        if (tag.id) retry.id = tag.id;
+        if (tag.localName === "script") {
+          retry.src = tag.src + (tag.src.includes("?") ? "&" : "?") + "retry=1";
+        } else {
+          retry.rel = "stylesheet";
+          retry.href = tag.href + "&retry=1";
+        }
+        if (tag.localName === "script" && document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", () => tag.replaceWith(retry), {once:true});
+        } else tag.replaceWith(retry);
+      }, true);
+    </script>
+    <link rel="stylesheet" href="atlas.bundle.css?rev=d4500cb75868" />
+    <script defer src="map/atlas.bundle.js?rev=9ebe1989f3a8"></script>
     <script async id="book-catalogue" src="library-data.js" fetchpriority="low"></script>
-    <script defer src="library.js"></script>
-    <link rel="stylesheet" href="library.css" />
-    <script defer src="history-scope.js?rev=21"></script>
-    <link rel="stylesheet" href="relations.css?rev=20" />
-    <link rel="stylesheet" href="field-guide/journey-map.css?rev=19" />
-    <script defer src="field-guide/journey-map.js?rev=19"></script>
-    <script defer src="field-guide/region-scenes.js?rev=21"></script>
-    <link rel="stylesheet" href="operation-route.css?rev=17" />
-    <script defer src="operation-route.js?rev=17"></script>
-    <script defer src="relations.js?rev=22"></script>
-    <script defer src="chronometer.js?rev=22"></script>
-    <script defer src="archive-motion.js?rev=22"></script>
-    <script defer src="map/terrain-renderer.js?rev=17"></script>
-    <script defer src="region-pin.js?rev=22"></script>
-    <link rel="stylesheet" href="field-guide/viewer.css?rev=8" />
-    <link rel="stylesheet" href="relief-interface.css?rev=22" />
-    <link rel="stylesheet" href="field-guide/region-scenes.css?rev=22" />
-    <script defer src="atlas.js?rev=22"></script>
-    <script defer src="field-guide/viewer.js?rev=21"></script>
   </head>
   <body>
     <header class="mast atlas-mast">

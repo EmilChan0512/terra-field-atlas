@@ -123,14 +123,16 @@
     Object.assign(library,window.createAtlasLibrary(knowledge,lore,esc));
   }
   if (window.ATLAS_LIBRARY_DATA) installCatalogue();
-  else $("book-catalogue").addEventListener("load", () => {
+  else document.head.addEventListener("load", function catalogueReady(event) {
+    if (event.target.id !== "book-catalogue") return;
+    document.head.removeEventListener("load",catalogueReady,true);
     installCatalogue();
     if (pendingBookHash && pendingBookHash === location.hash) openMapLink();
     pendingBookHash = null;
     relations.enrichCatalogue();
     const input = $("search-input");
     if (!historyEvent && input) $("results").innerHTML = search(input.value);
-  }, {once:true});
+  }, true);
   function projectPlace(id) {
     const p = historyEvent ? eraPlaces.get(id) : byPlace.get(id);
     return p && {x:(p.x-cx)*base*zoom+w/2, y:(p.y-cy)*verticalBase*zoom+h/2};
@@ -541,14 +543,14 @@
       setMarkerVisibility(el, !detailed || !$("show-minor").checked || !!historyEvent),
     );
   }
-  function selectRegion(id) {
+  function selectRegion(id, approaching = false) {
     if (!id && !historyEvent) relations.close(false);
     selected = id;
     selectedBounds = !historyEvent && territories.get(id)?.getBBox();
     const place = byPlace.get(id);
     hidePlacePreview();
     if (historyEvent) pin.show(place || wholeWorld, lore[id] || wholeWorld, historyEvent.image, historyEvent);
-    else if (id) pin.show(place, lore[id], mapArt(id));
+    else if (id) pin.show(place, lore[id], mapArt(id), null, approaching);
     else pin.hide();
     for (const [id, el] of nodes) {
       el.classList.toggle("active", id === selected);
@@ -573,7 +575,7 @@
       openPanel("region", id);
       return;
     }
-    selectRegion(id);
+    selectRegion(id, flyTo);
     writeFreeReadingLink();
     if (flyTo) {
       const p = byPlace.get(id);
@@ -619,9 +621,9 @@
       coastLabels.set(id,{x:outerX,y:outerY});
     }
   }
+  const overviewWidth = p => Math.max(45, w<760 ? 19+p.name.length*13 : 23+p.name.length*14);
   function arrangeOverviewNames(scale, scaleY) {
     const occupied = [];
-    const compact = w < 760;
     // Measure in screen space. These are conservative bounds for one line of the CJK map face.
     // Cached button sizes can instead describe a folded dot or a bilingual, close-range label.
     const layout = (p, linked) => {
@@ -629,7 +631,7 @@
       if (coastLabels.has(p.id) || marker.hidden || marker.inert || marker.classList.contains("rel-linked") !== linked) return;
       const x = (p.x - cx) * scale + w / 2;
       const y = (p.y - cy) * scaleY + h / 2;
-      const width = Math.max(45, (compact ? 19 : 23) + p.name.length * (compact ? 13 : 14));
+      const width = overviewWidth(p);
       let side = "dot";
       for (const direction of ["right", "left"]) {
         const left = direction === "right" ? x - 6 : x + 6 - width;
@@ -723,7 +725,9 @@
         caption.style.top=snap(best.top-top)+"px";
         labelObstacles.push(best);
       } else if (selected && shownLabel && inFrame && !el.inert && !el.hidden) {
-        const measured = labelSizes.get(el);
+        // The previous frame may still have measured a large photo or a folded dot.
+        // Use the same bounds as the name layout from the first frame of a selection.
+        const measured = arrangeNames && !site ? {width:overviewWidth(p),height:34} : labelSizes.get(el);
         const width = measured?.width || (site ? 15 : 20) + p.name.length * 16;
         const labelLeft = arrangeNames && el.dataset.printSide === "left" ? left + 12 - width : left;
         const right = labelLeft + width;
@@ -984,13 +988,17 @@
     if (changed && (eraRegions.size || eraPlaces.size>1) && relations.isOpen()) framePlaces(relations.places());
     else if (changed && eraPlaces.size>1) frameHistoricalGroup(geographicExtent([...eraPlaces.values()]));
   }
+  function clearSelection() {
+    selectRegion(null);
+    writeFreeReadingLink();
+  }
   function home() {
     if (historyEvent) {
       showHistoricalEvent(historyEvent);
       return;
     }
     relations.close(false);
-    selectRegion(null);
+    clearSelection();
     const view = openingView();
     glide(view.x, view.y, view.zoom);
     toggleLayers(false);
@@ -1993,7 +2001,7 @@
       if (e.detail === 0) (nodes.get(old) || document.querySelector(".ct-date")).focus({ preventScroll: true });
       return;
     }
-    selectRegion(null);
+    clearSelection();
     if (e.detail === 0) nodes.get(old)?.focus({ preventScroll: true });
   };
   field.addEventListener("click", (e) => {
@@ -2003,7 +2011,7 @@
       performance.now() >= suppressClick &&
       !e.target.closest(".marker,[data-territory]")
     )
-      selectRegion(null);
+      clearSelection();
   });
   let layerTimer = 0;
   function toggleLayers(show) {
@@ -2070,7 +2078,7 @@
       else if (historyEvent) chrono.close();
       else if (selected) {
         const origin = nodes.get(selected);
-        selectRegion(null);
+        clearSelection();
         origin?.focus({ preventScroll: true });
       } else hidePlacePreview();
       return;
@@ -2209,6 +2217,6 @@
     openMapLink();
     new ResizeObserver(() => resize()).observe(field);
   }
-  if (document.readyState === "complete") initializeMap();
-  else document.addEventListener("DOMContentLoaded", initializeMap, {once:true});
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initializeMap, {once:true});
+  else queueMicrotask(initializeMap);
 })();

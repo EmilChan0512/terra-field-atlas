@@ -136,6 +136,10 @@
       previews.set(palette, image);
       image.decoding = "async";
       image.onload = invalidate;
+      image.onerror = () => {
+        image.onerror = null;
+        image.src += (image.src.includes("?") ? "&" : "?") + "retry=1";
+      };
       const file = palette === "survey" ? "terrain.webp" : "terrain-" + palette + ".webp";
       image.src = new URL(file + (palette === "survey" ? "" : "?rev=6"), root).href;
       return image;

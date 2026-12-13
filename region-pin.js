@@ -42,7 +42,7 @@ window.createRegionPin = function createRegionPin() {
   });
   card.addEventListener("pointerleave", resetTilt);
 
-  function show(place, record, art, event = null) {
+  function show(place, record, art, event = null, approaching = false) {
     if (closing) {
       closing.onfinish = null;
       closing.cancel();
@@ -96,8 +96,11 @@ window.createRegionPin = function createRegionPin() {
     entrance?.cancel();
     trace?.cancel();
     if (reduced.matches) return;
+    // On a flight from a coastal photo let the lens settle before unfolding the glass.
+    const approach = approaching && !samePlace ? 185 : 0;
     if (!samePlace && !root.classList.contains("world-event")) {
-      trace = leader.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 200, easing: ease });
+      trace = leader.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
+        { duration: 200, delay:approach, fill:"backwards", easing: ease });
     }
     const hingeIn = samePlace ? "translateY(3px)" :
       "perspective(760px) rotateX(-24deg) rotateY(12deg) scale(.86)";
@@ -105,7 +108,7 @@ window.createRegionPin = function createRegionPin() {
       { opacity:0, transform:hingeIn },
       { opacity:1, offset:.64 },
       { opacity:1, transform:"none" }
-    ], { duration:samePlace ? 190 : 350, delay:samePlace ? 0 : 75, fill:"backwards", easing:ease });
+    ], { duration:samePlace ? 190 : 350, delay:samePlace ? 0 : 75 + approach, fill:"backwards", easing:ease });
   }
 
   function overlap(left, top, side, rects) {
