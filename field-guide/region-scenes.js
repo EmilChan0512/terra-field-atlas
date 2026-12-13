@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const source = (part, seconds) => "https://www.bilibili.com/video/BV1Ee41127kZ/?p="+part+"&t="+seconds;
+  const source = window.ATLAS_ORIGINAL_SOURCES.videoUrl;
   const scenes = {
     lungmen: {title:"龙门滨水天际线", name:"滨水天际线", film:"《初探泰拉》01:24", url:source(1,84),
       frame:"field-guide/places/lungmen/index.html?map=1",
@@ -23,6 +23,7 @@
     ["yan","note:baizao-dali-court-move","炎国大理寺","大理寺","court"],
     ["siesta","note:siesta-old-site-distance","新汐斯塔 · 迁城之后","迁城之后","avenue"],
     ["kjerag","note:kjerag-platform-three","谢拉格 · 银心湖列车","银心湖列车","avenue"],
+    ["minos","note:minos-temple-worksite","米诺斯 · 雅赛努斯","雅赛努斯","court"],
     ["rim-billiton","note:rim-billiton-greenmeadow-checkpoint","雷姆必拓 · 去咧嘴谷","去咧嘴谷","avenue"]
   ]) {
     const record = window.TERRA_KNOWLEDGE.records.find(entry => entry.id === recordId);
@@ -36,6 +37,10 @@
     if (dated) Object.assign(scenes[region],{period:"#"+link, date:dated.raw});
   }
   const walks = {
+    minos:[
+      ["temple-worksite","第一神殿的工匠"],["square-ballot","广场上的陶片"],["canal-quay","特尔斐运河码头"],
+      ["pasture-lyre","牧场篱笆里的竖琴"],["theatre-entrance","第一神殿的舞台"]
+    ],
     kjerag:[
       ["platform-three","三号站台换乘"],["silverheart-express","银心湖直达车"],["silverheart-arrival","抵达银心湖"],
       ["statue-prayer","湖心岛上的祈愿"],["lakeside-fire","湖边篝火"]
@@ -53,7 +58,7 @@
   for (const [region,entries] of Object.entries(walks)) {
     if (!scenes[region]) continue;
     const readings = entries.map(([key,title])=>({record:"note:"+region+"-"+key,region,title}));
-    Object.assign(scenes[region],{followArtwork:true,journey:region!=="siesta",readings});
+    Object.assign(scenes[region],{followArtwork:true,journey:["kjerag","rim-billiton"].includes(region),readings});
   }
   const depth = [.04,.15,.31,.46,.54,.73,1];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");

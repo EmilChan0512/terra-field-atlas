@@ -4,14 +4,39 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
   max-width:none; object-fit:cover; pointer-events:none; stroke:none;
 }
 #region-pin.scenic-pin #pin-card {width:min(286px,calc(100vw - 54px));}
-#region-pin.scenic-pin .pin-sheet {display:grid; grid-template-columns:1fr; padding:4px 4px 2px; gap:0;
-  background:linear-gradient(116deg,#50727be8,#15323cfa 55%,#213c45fa); box-shadow:inset 1px 1px #d6e6e18c,inset 0 -3px #6d8b93;
-  clip-path:polygon(0 7px,98% 0,100% calc(100% - 8px),calc(100% - 10px) 100%,0 100%);}
-#region-pin.scenic-pin .pin-arrival {filter:drop-shadow(1px 5px 3px #18364150);}
-#region-pin.scenic-pin .pin-material {display:none;}
+#region-pin.scenic-pin .pin-sheet {
+  display:grid; grid-template-columns:1fr; padding:5px 5px 3px; gap:0;
+}
+/* Project the backing and landscape about the leader. Type and hit targets stay in screen space. */
+#region-pin.scenic-pin #pin-card .pin-material {
+  filter:drop-shadow(1px 9px 8px #08243640);
+  transform:none;
+  --facet:polygon(0 6px,98% 0,100% calc(100% - 13px),calc(100% - 14px) 100%,0 100%);
+}
+#region-pin.scenic-pin .pin-material::before {
+  background:radial-gradient(ellipse at var(--light,25%) 0%,#b8ebff78,transparent 65%),
+    linear-gradient(116deg,#345e72ec,#0a2338f2 63%,#16364bee);
+  box-shadow:inset 1px 1px #d6f3ffbe,inset 0 -2px #9fbdc8;
+}
+#region-pin.scenic-pin #pin-card { --roll:-2deg; --yaw:-7deg; }
+#region-pin.scenic-pin #pin-card[data-side="left"] { --roll:2deg; --yaw:7deg; }
+@media(prefers-reduced-motion:no-preference) and (pointer:fine) {
+  #region-pin.scenic-pin .pin-sheet {
+    --face:perspective(840px) rotateZ(var(--roll)) rotateY(calc(var(--yaw) + var(--turn,0deg)*.7)) rotateX(calc(5deg + var(--tip,0deg)));
+  }
+  #region-pin.scenic-pin #pin-card .pin-material,
+  #region-pin.scenic-pin #pin-scenery {
+    transform-origin:var(--pivot);
+    transform:var(--face);
+    transition:transform .22s cubic-bezier(.14,.7,.24,1);
+  }
+  #region-pin.scenic-pin #pin-scenery {transform:translate(-5px,-5px) var(--face) translate(5px,5px);}
+  #region-pin.scenic-pin #pin-card:has(:focus-visible) :is(.pin-material,#pin-scenery) {transform:none;}
+  #region-pin.scenic-pin #pin-card :is(#dossier-open,#pin-close) {bottom:3px;}
+}
 #pin-scenery {display:block; position:relative; padding:0; width:100%; border:0; cursor:zoom-in;
   aspect-ratio:2.62; background:#263e49; color:#f6f9ef; overflow:hidden;
-  clip-path:polygon(0 7%,97% 0,100% 94%,3% 100%);
+  clip-path:polygon(0 5%,98% 0,100% 97%,0 100%);
 }
 #pin-scenery[hidden] {display:none;}
 #pin-scenery terra-scenery {position:absolute; inset:0;}
@@ -25,13 +50,13 @@ terra-scenery > img,terra-scenery > svg,#field-guide-dialog terra-scenery > svg 
   transition:transform .18s;
 }
 .scene-peek {position:absolute; left:5%; bottom:10%; pointer-events:none;
-  padding:3px 7px; color:#fffce5; background:#16353ee8; border-left:2px solid #e7ef9d;
+  padding:3px 7px; color:#fffce5; background:#102b42e8; border-left:2px solid var(--optical-signal);
   font:600 12px/1.5 var(--sans); opacity:0; transform:translateY(4px); transition:opacity .18s,transform .2s;}
 #pin-scenery:is(:hover,:focus-visible) .scene-peek {opacity:1; transform:none;}
 #pin-scenery:is(:hover,:focus-visible)::after {transform:scale(1.16);}
 #pin-scenery:focus-visible {outline:0; box-shadow:inset 0 0 0 3px #e8f490;}
 .scenic-pin .pin-caption {padding:0 68px 0 13px; margin:0; min-height:41px; display:flex; align-items:center;}
-#region-pin.scenic-pin #pin-title {font-size:18px; transform:none;}
+#region-pin.scenic-pin #pin-card[data-region] #pin-title {font-size:18px; transform:none;}
 .scenic-pin #pin-clue {display:none;}
 .scenic-pin #dossier-open,.scenic-pin #pin-close {top:auto; bottom:0; height:41px;}
 .scenic-pin #dossier-open {right:38px; width:auto; padding-right:8px;}

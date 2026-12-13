@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  document.getElementById("film-edition-list").innerHTML = window.ATLAS_ORIGINAL_SOURCES.renderFilmList();
   const data = window.ATLAS_LIBRARY_DATA;
   const shelf = document.getElementById("library-sources");
   const category = shelf.querySelector("[data-category]");

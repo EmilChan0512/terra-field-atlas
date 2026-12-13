@@ -94,11 +94,7 @@
   const still = (id) => "stills/p" + (id >= 16 ? id - 14 : id) + ".webp";
   const mapArt = (id) =>
     photos[id] ? "images/" + id + ".webp" : special[id] ? still(special[id]) : "map/terrain.webp";
-  const timedLink = (f, t) => {
-    const u = new URL(f.url);
-    if (t) u.searchParams.set("t", t);
-    return esc(u.href);
-  };
+  const timedLink = (f, t) => esc(window.ATLAS_ORIGINAL_SOURCES.videoUrl(f.id,t));
   let selected = null,
     stack = [],
     returnFocus = null,
@@ -114,6 +110,7 @@
     anim = 0;
   const nodes = new Map();
   const territories = new Map();
+  let selectedBounds = null;
   const landmarks = window.ATLAS_LANDMARKS || [];
   const smallNodes = [];
   let detailed = false;
@@ -134,12 +131,13 @@
     const input = $("search-input");
     if (!historyEvent && input) $("results").innerHTML = search(input.value);
   }, {once:true});
+  function projectPlace(id) {
+    const p = historyEvent ? eraPlaces.get(id) : byPlace.get(id);
+    return p && {x:(p.x-cx)*base*zoom+w/2, y:(p.y-cy)*verticalBase*zoom+h/2};
+  }
   const relations = window.createMapRelations({
     library,
-    project(id) {
-      const p = historyEvent ? eraPlaces.get(id) : byPlace.get(id);
-      return p && {x:(p.x-cx)*base*zoom+w/2, y:(p.y-cy)*verticalBase*zoom+h/2};
-    },
+    project:projectPlace,
     focusPlace: (id, record, options) => openRelations(id, record, true, options),
     framePlaces,
     regionSeries,
@@ -262,8 +260,11 @@
     const scale = base*zoom;
     const compact = w<760;
     const px = (p.x-cx)*scale+w/2, py = (p.y-cy)*verticalBase*zoom+h/2;
-    if (center || (!id && historyEvent) || px<60 || py<100 || px>w*(compact ? .82 : .58) || py>h*(compact ? .44 : .80)) {
-      glide(p.x + (compact ? w*.17 : w*.16)/scale, p.y + (compact ? h*.23 : 0)/(verticalBase*zoom),zoom);
+    const bottomSheet = compact && h>=470 && historyEvent;
+    const safeY = bottomSheet ? Math.min(h*.25, document.querySelector(".relation-dock").offsetTop - 46) : h*.27;
+    if (center || (!id && historyEvent) || px<60 || py<100 || px>w*(compact ? .82 : .58) || py>(bottomSheet ? safeY : h*(compact ? .44 : .80))) {
+      const z = bottomSheet ? Math.max(.85,zoom) : zoom;
+      glide(p.x + (compact ? w*.17 : w*.16)/(base*z), p.y + (compact ? h/2 - safeY : 0)/(verticalBase*z),z);
     }
   }
 
@@ -465,7 +466,7 @@
       b.addEventListener("click", (ev) => {
         if (performance.now() < suppressClick) return;
         ev.stopPropagation();
-        pick(p.id);
+        pick(p.id, b.classList.contains("edge-name"));
         if (ev.detail === 0 && !historyEvent && drawer.hidden && selected === p.id) {
           $("dossier-open").focus({ preventScroll: true });
         }
@@ -543,6 +544,7 @@
   function selectRegion(id) {
     if (!id && !historyEvent) relations.close(false);
     selected = id;
+    selectedBounds = !historyEvent && territories.get(id)?.getBBox();
     const place = byPlace.get(id);
     hidePlacePreview();
     if (historyEvent) pin.show(place || wholeWorld, lore[id] || wholeWorld, historyEvent.image, historyEvent);
@@ -572,10 +574,49 @@
       return;
     }
     selectRegion(id);
+    writeFreeReadingLink();
     if (flyTo) {
       const p = byPlace.get(id);
       const z = Math.max(zoom, 1);
       glide(p.x, p.y, z);
+    }
+  }
+  // At the portrait overview the ocean above and below the relief can carry six labels.
+  // Keep their geographic endpoints in world space as the camera moves.
+  const coastNames = new Map([
+    ["columbia", [-1,-1]], ["sami", [0,-1]], ["ursus", [1,-1]],
+    ["sargon", [-1,1]], ["iberia", [0,1]], ["aegir", [1,1]],
+  ]);
+  const coastLabels = new Map();
+  let zoomBounds, toolsBottom;
+  function positionCoastLabels(scale, scaleY) {
+    coastLabels.clear();
+    const available = w <= 620 && h >= w*1.44 && h >= 540 && !selected && !historyEvent && !relations.isOpen() &&
+      scale*1460 <= w*1.055 && Math.abs(cx-800)*scale < w*.12 && Math.abs(cy-495)*scaleY < h*.075;
+    const height = Math.min(82,w*.19);
+    const space = Math.min(h*.284, 460*scaleY + height/2 + h*.068);
+    // Read the actual safe-area insets once on resize. Keep both rows centred where possible.
+    const clear = zoomBounds.top - (h/2 + space + height/2) - 10;
+    const bottomWidth = clear < -14 ? zoomBounds.left : w;
+    for (const [id,[column,bank]] of coastNames) {
+      const marker = nodes.get(id);
+      const visible = available && !marker.inert && !marker.hidden;
+      marker.classList.toggle("edge-name",visible);
+      if (!visible) continue;
+      const p = byPlace.get(id);
+      const bankWidth = bank > 0 ? bottomWidth : w;
+      const outerX = Math.round(bankWidth*(.5+column*.301));
+      marker.style.setProperty("--photo-width",Math.min(126,Math.round(bankWidth*.26))+"px");
+      const row = bank < 0 ? Math.max(h/2-space,toolsBottom+10+height/2) :
+        h/2 + space + (bottomWidth === w ? Math.min(0,clear) : 0);
+      const outerY = Math.round(row - (column ? 0 : bank*15));
+      const dx = (p.x-cx)*scale+w/2-outerX;
+      const dy = (p.y-cy)*scaleY+h/2-outerY;
+      marker.style.setProperty("--leader-length",Math.hypot(dx,dy)+"px");
+      marker.style.setProperty("--leader-angle",Math.atan2(dy,dx)+"rad");
+      marker.style.setProperty("--landscape","url("+mapArt(id)+")");
+      marker.dataset.printSide = "edge";
+      coastLabels.set(id,{x:outerX,y:outerY});
     }
   }
   function arrangeOverviewNames(scale, scaleY) {
@@ -585,7 +626,7 @@
     // Cached button sizes can instead describe a folded dot or a bilingual, close-range label.
     const layout = (p, linked) => {
       const marker = nodes.get(p.id);
-      if (marker.hidden || marker.inert || marker.classList.contains("rel-linked") !== linked) return;
+      if (coastLabels.has(p.id) || marker.hidden || marker.inert || marker.classList.contains("rel-linked") !== linked) return;
       const x = (p.x - cx) * scale + w / 2;
       const y = (p.y - cy) * scaleY + h / 2;
       const width = Math.max(45, (compact ? 19 : 23) + p.name.length * (compact ? 13 : 14));
@@ -637,11 +678,19 @@
     }
     const arrangeNames = !historyEvent && scale < .70 && !showDetails;
     marks.classList.toggle("compact-names", arrangeNames);
+    positionCoastLabels(scale,scaleY);
     if (arrangeNames) arrangeOverviewNames(scale, scaleY);
     const labelObstacles = [];
     const historicalArea=eraPlaces.size>1 ? historicalViewport() : null;
     let subjectPoint = null;
     function positionLabel(el, p, site) {
+      const coast = !site && coastLabels.get(p.id);
+      if (coast) {
+        el.style.left = coast.x + "px";
+        el.style.top = coast.y + "px";
+        el.style.visibility = "";
+        return;
+      }
       const x = (p.x - cx) * scale + w / 2;
       const y = (p.y - cy) * scaleY + h / 2;
       const left = snap(x - (site ? 7 : 6));
@@ -718,16 +767,33 @@
         else path.removeAttribute("d");
       }
     }
-    else if (subjectPoint) pin.position(subjectPoint.x, subjectPoint.y, w, h, labelObstacles);
+    else if (subjectPoint) {
+      const area = selectedBounds && !historyEvent && {
+        left:(selectedBounds.x-cx)*scale+w/2, right:(selectedBounds.x+selectedBounds.width-cx)*scale+w/2,
+        top:(selectedBounds.y-cy)*scaleY+h/2, bottom:(selectedBounds.y+selectedBounds.height-cy)*scaleY+h/2,
+        weight:.12
+      };
+      pin.position(subjectPoint.x, subjectPoint.y, w, h, labelObstacles, area);
+    }
     else if (historyEvent) pin.position(w / 2, h / 2, w, h);
     if (visiblePreview) positionPreview();
     relations.layout();
-    $("scale").textContent = Math.round(zoom * 100 / (historyEvent ? 1 : openingView().zoom)) + "%";
+    const percent = 100 / nominalZoom();
+    const value = Math.round(zoom * percent);
+    if (dial.textContent !== value+"%") {
+      dial.textContent = value+"%";
+      dial.setAttribute("aria-valuenow",value);
+      dial.setAttribute("aria-valuetext",dial.textContent);
+    }
+    dial.setAttribute("aria-valuemin",Math.round(minimumZoom()*percent));
+    dial.setAttribute("aria-valuemax",Math.round(3.4*percent));
     $("zoom-in").disabled = zoom >= 3.39;
     $("zoom-out").disabled = zoom <= minimumZoom() + 0.005;
   }
-  let zoomMotion = null, nativePinch = null;
+  let zoomMotion = null, nativePinch = null, filmLanding = null;
   function stopCamera() {
+    filmLanding?.cancel();
+    filmLanding = null;
     cancelAnimationFrame(anim);
     anim = 0;
     zoomMotion = null;
@@ -907,6 +973,8 @@
     const frameOverview = first || (changed && !historyEvent && !selected && !anim && atOpeningView());
     w = field.clientWidth;
     h = field.clientHeight;
+    zoomBounds = document.querySelector(".zoom-group").getBoundingClientRect();
+    toolsBottom = document.querySelector(".atlas-mast").getBoundingClientRect().bottom;
     const obliquity = w <= 700 && w < h ? .87 : Math.max(.60, .79 - Math.max(0, w / h - 1.78) * .37);
     base = w > 700 ? Math.min(w / 1540, h / 920) : Math.max(.71, Math.min(.95, h / 900));
     verticalBase = base * obliquity;
@@ -960,9 +1028,23 @@
     if (settled) { zoomMotion=null; anim=0; }
     else anim=requestAnimationFrame(advanceZoom);
   }
-  function magnify(factor, x = w/2, y = h/2) {
+  function magnifySelection(factor, direct = false) {
+    const target = relations.region() || (eraPlaces.size > 1 ? null : selected);
+    const point = projectPlace(target);
+    if (point && point.x >= 0 && point.y >= 0 && point.x <= w && point.y <= h) {
+      magnify(factor, point.x, point.y, direct);
+    } else magnify(factor, w/2, h/2, direct);
+  }
+  function magnify(factor, x, y, direct = false) {
     if (!Number.isFinite(factor) || factor <= 0 || factor === 1 || fingers.size) return;
     hidePlacePreview();
+    if (direct) {
+      // A trackpad reports the pinch itself. Easing it again makes the terrain coast after release.
+      stopCamera();
+      placeAt(worldAt(x,y), x, y, boundZoom(zoom * factor));
+      scheduleGestureDraw();
+      return;
+    }
     if (!zoomMotion) {
       stopCamera();
       zoomMotion={target:zoom, time:performance.now()-8};
@@ -1129,6 +1211,7 @@
         Math.exp(step),
         e.clientX - r.left,
         e.clientY - r.top,
+        e.ctrlKey && e.deltaMode === 0 && Math.abs(step) < .36,
       );
     },
     { passive: false },
@@ -1139,9 +1222,34 @@
       magnify(1.4, e.clientX - r.left, e.clientY - r.top);
     }
   });
-  $("zoom-in").onclick = () => magnify(1.25);
-  $("zoom-out").onclick = () => magnify(0.8);
+  $("zoom-in").onclick = () => magnifySelection(1.25);
+  $("zoom-out").onclick = () => magnifySelection(0.8);
   $("reset").onclick = home;
+
+  const dial = $("scale");
+  const nominalZoom = () => historyEvent ? 1 : openingView().zoom;
+  let dialY = null;
+  dial.addEventListener("pointerdown", event => {
+    if (event.button || dialY !== null || fingers.size) return;
+    stopCamera();
+    dial.setPointerCapture(event.pointerId);
+    dialY = event.clientY;
+  });
+  dial.addEventListener("pointermove", event => {
+    if (dialY === null || !dial.hasPointerCapture(event.pointerId)) return;
+    magnifySelection(Math.exp((dialY-event.clientY)/155),true);
+    dialY = event.clientY;
+  });
+  dial.addEventListener("lostpointercapture", () => { dialY = null; });
+  dial.addEventListener("dblclick", () => magnifySelection(nominalZoom()/zoom));
+  dial.addEventListener("keydown", event => {
+    const targets = {ArrowUp:1.05,ArrowDown:1/1.05,PageUp:1.25,PageDown:.8,
+      Home:minimumZoom()/zoom, End:3.4/zoom, Enter:nominalZoom()/zoom};
+    if (!Object.hasOwn(targets,event.key)) return;
+    event.stopPropagation();
+    event.preventDefault();
+    magnifySelection(targets[event.key]);
+  });
 
   function filmRow(f) {
     return (
@@ -1365,14 +1473,26 @@
         '<small>'+esc(event.date)+'</small><strong>'+esc(event.title)+'</strong></button>').join("") +
       '</div>';
   }
+  function chapterFrame(p) {
+    const stamp=clock(photos[p.id][1]);
+    return '<button type="button" class="chapter-frame" data-frame-place="'+esc(p.id)+
+      '" aria-label="在地图上定位'+esc(p.name)+' · 原片 '+stamp+'"><img loading="lazy" src="'+mapArt(p.id)+
+      '" alt=""><span aria-hidden="true">'+icon("pin")+stamp+'</span></button>';
+  }
   function episode(id) {
     const f = byFilm.get(id),
       other = edition[id];
-    const linked = places.filter(
-      (p) => (lore[p.id].videos || []).includes(id) || f.places?.some((n) => n === p.id || n === p.name),
-    );
+    const mentions = (c,p) => c.title.includes(p.name) || c.text.includes(p.name);
+    const linked = places.filter(p => f.places?.some(n => n === p.id || n === p.name) ||
+      (lore[p.id].videos?.includes(id) && f.chapters.some(c => mentions(c,p))));
+    // Each frame has an existing cut time and part number. Dubs retain their own timing.
+    const printed = f.chapters.map((c,i) => linked.filter(p => {
+      const frame=photos[p.id];
+      return frame?.[0] === id && frame[1] >= c.time && frame[1] < (f.chapters[i+1]?.time ?? f.duration) && mentions(c,p);
+    }));
+    const anchored = new Set(printed.flat());
     const sequence = filmMapSequence(id);
-    const locations = linked.map(p => placeButton(p.id)).join("");
+    const locations = linked.filter(p => !anchored.has(p)).map(p => placeButton(p.id)).join("");
     return (
       title("影像档案　/　P" + code(id), f.shortTitle || f.title, clock(f.duration) + "　/　" + f.title) +
       '<div id="film-stage"><button class="film-stage-button" data-play-film="' +
@@ -1407,7 +1527,7 @@
       '<h3 class="panel-group">分段导读</h3>' +
       f.chapters
         .map(
-          (c) =>
+          (c,i) =>
             '<section class="chapter"><h3><a href="' +
             timedLink(f, c.time) +
             '" target="_blank" rel="noopener" aria-label="从' +
@@ -1416,7 +1536,7 @@
             clock(c.time) +
             "</a>" +
             esc(c.title) +
-            "</h3><p>" +
+            "</h3>" + printed[i].map(chapterFrame).join("") + "<p>" +
             esc(c.text) +
             "</p></section>",
         )
@@ -1443,12 +1563,17 @@
       );
     return '<p class="help-copy">' + esc(e || "分段与摘要据本合集对应分 P 的画面与叙述整理。") + "</p>";
   }
-  function index() {
-    return (
-      title("影像索引　/　FILM INDEX", "泰拉影像档案", "18 PARTS") +
-      '<p class="lead">按原合集顺序收录。点开一集，可从时间标记回到原片，也可循相关地点回到地图。</p>' +
-      films.map(filmRow).join("")
-    );
+  function filmContacts(current) {
+    const label = current ? "切换影像" : "选择影像";
+    return '<div class="film-contacts' + (current ? ' film-reel' : '') + '" role="group" aria-label="' + label + '">' +
+      films.map(f => {
+        const name = esc(f.shortTitle || f.title);
+        const selected = current === f.id ? ' aria-current="true"' : "";
+        return '<button type="button" data-episode="' + f.id + '" title="' + name + '" aria-label="P' +
+          code(f.id) + ' · ' + name + ' · ' + clock(f.duration) + '"' + selected + '>' +
+          '<img src="' + still(f.id) + '" alt="" loading="lazy">' +
+          '<span>P' + code(f.id) + '</span><small>' + clock(f.duration) + '</small><strong>' + name + '</strong></button>';
+      }).join("") + '</div>';
   }
   function normalize(s) {
     return String(s)
@@ -1637,7 +1762,7 @@
       "region-detail": () => region(id),
       landmark: () => landmark(id),
       episode: () => episode(id),
-      index,
+      index: () => '<h2 id="drawer-title" hidden>影像索引</h2>' + filmContacts(),
       reference,
       help,
       search: () => {
@@ -1648,18 +1773,22 @@
           '…" id="search-input"><div id="results"></div>';
       },
     };
-    content.innerHTML = render[kind]();
+    const inReel = kind === "episode" && stack.at(-2)?.kind === "index";
+    drawer.classList.toggle("film-collection", kind === "index" || inReel);
+    drawer.classList.toggle("film-reading", inReel);
+    content.innerHTML = (inReel ? filmContacts(id) : "") + render[kind]();
     $("drawer-kicker").textContent = {
       "region-detail": "REGIONAL DOSSIER",
       landmark: "FIELD NOTE",
-      episode: "FILM RECORD",
-      index: "FILM INDEX",
+      episode: inReel ? "影像索引　/　P" + code(id) : "FILM RECORD",
+      index: "影像索引",
       reference: "CARTOGRAPHIC REFERENCE",
       help: "FIELD GUIDE",
       search: "ARCHIVE SEARCH",
     }[kind];
     $("panel-back").disabled = stack.length === 1;
     $("panel-back").hidden = stack.length === 1;
+    $("panel-back").setAttribute("aria-label", inReel ? "展开影像索引" : "返回上层");
     content.scrollTop = item.scroll || 0;
     if (kind === "search") {
       const input = $("search-input");
@@ -1671,6 +1800,8 @@
         $("results").innerHTML = search(input.value);
       };
       input.focus();
+    } else if (inReel || kind === "index") {
+      archiveMotion.focusFilm(inReel ? id : item.lastFilm);
     } else $("panel-close").focus({ preventScroll: true });
   }
   function openPanel(kind, id, origin = null) {
@@ -1717,6 +1848,39 @@
       archiveMotion.turn("back", renderPane);
     } else closePanel();
   }
+  function locateFilmFrame(button) {
+    const id=button.dataset.framePlace, image=button.querySelector("img");
+    const start=image.getBoundingClientRect();
+    closePanel(() => {
+      relations.close(false);
+      pick(id,true);
+      writeFreeReadingLink();
+      $("dossier-open").focus({preventScroll:true});
+      if (reduce.matches) return;
+      const copy=document.createElement("img");
+      copy.className="map-film-frame";
+      copy.src=image.src;
+      copy.alt="";
+      copy.setAttribute("aria-hidden","true");
+      Object.assign(copy.style,{left:start.left+"px",top:start.top+"px",width:start.width+"px",height:start.height+"px"});
+      document.body.append(copy);
+      // pick() centres the selected coordinate. The still meets that point as the camera settles.
+      const bounds=field.getBoundingClientRect();
+      const dx=bounds.left+bounds.width/2-start.left-start.width/2;
+      const dy=bounds.top+bounds.height/2-start.top-start.height/2;
+      const end="translate("+dx+"px,"+dy+"px) scale(.085)";
+      const motion=copy.animate([
+        {transform:"none",opacity:.95},
+        {transform:end,opacity:.8,offset:.86},
+        {transform:end,opacity:0}
+      ], {duration:440,easing:"cubic-bezier(.25,.7,.25,1)",fill:"forwards"});
+      filmLanding=motion;
+      motion.oncancel=motion.onfinish=() => {
+        copy.remove();
+        if (filmLanding===motion) filmLanding=null;
+      };
+    });
+  }
   content.addEventListener("click", (e) => {
     const btn = e.target.closest("button");
     if (!btn) return;
@@ -1746,13 +1910,17 @@
     if (btn.hasAttribute("data-play-film")) {
       const f = byFilm.get(Number(btn.dataset.playFilm)),
         frame = document.createElement("iframe");
+      const start = Number(btn.dataset.start || 0);
+      const url = new URL(window.ATLAS_ORIGINAL_SOURCES.videoUrl(f.id,start));
+      const edition = window.ATLAS_ORIGINAL_SOURCES.byEpisode(f.id);
+      const bvid = url.pathname.split("/")[2];
       frame.src =
         "https://player.bilibili.com/player.html?" +
         new URLSearchParams({
-          bvid: f.bvid,
-          cid: f.cid,
-          p: f.id,
-          t: btn.dataset.start || 0,
+          bvid,
+          cid: bvid === f.bvid ? f.cid : edition.officialCid,
+          p: url.searchParams.get("p") || 1,
+          t: start,
           autoplay: 1,
           danmaku: 0,
         }).toString();
@@ -1761,6 +1929,10 @@
       frame.allowFullscreen = true;
       frame.referrerPolicy = "strict-origin-when-cross-origin";
       $("film-stage").replaceChildren(frame);
+      return;
+    }
+    if (btn.dataset.framePlace) {
+      locateFilmFrame(btn);
       return;
     }
     if (btn.hasAttribute("data-site")) {
@@ -1772,7 +1944,17 @@
       return;
     }
     if (btn.dataset.episode) {
-      openPanel("episode", Number(btn.dataset.episode));
+      const id = Number(btn.dataset.episode);
+      const current = stack.at(-1);
+      if (!current) return;
+      if (current.kind === "index") current.lastFilm = id;
+      if (current.kind === "episode" && stack.at(-2)?.kind === "index") {
+        if (current.id === id) return;
+        const direction = id < current.id ? "back" : "forward";
+        current.id = id;
+        stack.at(-2).lastFilm = id;
+        archiveMotion.turn(direction, renderPane);
+      } else openPanel("episode", id);
       return;
     }
     if (btn.dataset.locate) {
@@ -1791,6 +1973,11 @@
   $("search-open").onclick = () => openPanel("search");
   $("film-nav").onclick = () => openPanel("index");
   $("help").onclick = () => openPanel("help");
+  $("layer-help").onclick = () => {
+    toggleLayers(false);
+    $("layer-open").focus({preventScroll:true});
+    openPanel("help");
+  };
   $("map-nav").onclick = home;
   $("dossier-open").onclick = () =>
     openPanel(
@@ -1863,6 +2050,7 @@
   for (const id of ["show-minor", "show-film", "show-past"]) $(id).onchange = () => {
     hidePlacePreview();
     refreshLayers();
+    draw();
   };
   document.addEventListener("pointerdown", (e) => {
     if (!e.target.closest(".layer-tools") && !$("layers").hidden) toggleLayers(false);
@@ -1874,7 +2062,10 @@
         if (stack.length) back();
         return;
       }
-      if (!$("layers").hidden) toggleLayers(false);
+      if (!$("layers").hidden) {
+        toggleLayers(false);
+        $("layer-open").focus({preventScroll:true});
+      }
       else if (relations.isOpen()) relations.close();
       else if (historyEvent) chrono.close();
       else if (selected) {
@@ -1891,8 +2082,8 @@
       openPanel("search");
       return;
     }
-    if (e.key === "+" || e.key === "=") magnify(1.25);
-    else if (e.key === "-") magnify(0.8);
+    if (e.key === "+" || e.key === "=") magnifySelection(1.25);
+    else if (e.key === "-") magnifySelection(0.8);
     else if (e.key === "0") home();
     else if (e.key.startsWith("Arrow")) {
       const d = 65 / (base * zoom);
@@ -1912,10 +2103,11 @@
   }
   function writeFreeReadingLink() {
     const previous = new URLSearchParams(location.hash.slice(1));
+    if ($("field-guide-dialog").open && previous.has("scene")) return;
     const link = new URLSearchParams();
     const reading = relations.isOpen() ? relations.chosen() : null;
     const place = relations.isOpen() ? relations.region() : selected;
-    if (previous.get("record") === reading && previous.get("place") === place && !previous.has("period")) return;
+    if (previous.get("record") === reading && previous.get("place") === place && !previous.has("period") && !previous.has("scene")) return;
     if (reading) link.set("record",reading);
     if (place) link.set("place",place);
     replaceMapHash(link.size ? "#"+link.toString() : "");
@@ -1967,7 +2159,7 @@
       if (!window.ATLAS_LIBRARY_DATA && link.has("record")) pendingBookHash = location.hash;
       return;
     }
-    if ($("field-guide-dialog").open) $("field-guide-dialog").close();
+    if ($("field-guide-dialog").open) window.atlasFieldGuide.closeForNavigation();
     const apply = () => {
       if (eventIndex >= 0) {
         const area = link.get("area");
@@ -1989,8 +2181,17 @@
       } else {
         if (historyEvent) chrono.close();
         if (placeOnly) {
-          relations.close(false);
-          pick(requested,true);
+          const scene = link.get("scene");
+          const known = window.atlasScenery.get(requested)?.readings?.some(entry=>entry.record===scene);
+          const saved = history.state?.atlasScene;
+          const owner = known && saved?.region===requested && typeof saved.base==="string" ? saved : null;
+          const beneath = owner && relations.record(new URLSearchParams(owner.base.slice(1)).get("record"));
+          if (beneath) openRelations(requested,beneath.id,true);
+          else {
+            relations.close(false);
+            pick(requested,true);
+          }
+          if (known) window.atlasFieldGuide?.openReading(requested,scene,owner);
           return;
         }
         const place = record.places.find(p=>p.region===requested) || record.places[0];

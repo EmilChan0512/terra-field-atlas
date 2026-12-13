@@ -280,6 +280,189 @@
   pointer-events: none;
 }
 
+/* The contact sheet folds into a single reel above the chosen film. */
+#drawer.film-collection {
+  --reader-accent: #ffda74;
+  --film-pad: clamp(14px, 1.5vw, 23px);
+  --film-gap: clamp(7px, .8vw, 12px);
+  --film-rail: clamp(48px, 7dvh, 64px);
+  width: min(670px, max(536px, 47vw));
+  background:
+    linear-gradient(118deg, rgb(133 198 222 / 10%), transparent 28%),
+    linear-gradient(135deg, rgb(8 28 42 / 89%), rgb(9 27 39 / 95%));
+  border-color: rgb(191 229 238 / 55%);
+  border-radius: 4px;
+  backdrop-filter: blur(16px);
+}
+#drawer.film-collection .drawer-bar {
+  padding: 0 8px 0 var(--film-pad);
+  min-height: 52px;
+  border-bottom-color: rgb(185 223 239 / 24%);
+  background: linear-gradient(90deg, rgb(88 150 181 / 12%), transparent);
+}
+#drawer.film-collection .drawer-bar button { width:44px; height:44px; }
+#drawer.film-collection #drawer-kicker {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  font: 650 1.06rem/1.3 var(--sans);
+  letter-spacing: .12em;
+  color: #f1f7fc;
+}
+#drawer.film-collection #drawer-kicker::before {
+  content: "";
+  width: 18px;
+  height: 16px;
+  border-block: 3px dashed #132937;
+  background: var(--reader-accent);
+  transform: skewX(-12deg);
+}
+#drawer.film-collection #drawer-content {
+  padding: var(--film-pad) var(--film-pad) max(var(--film-pad), env(safe-area-inset-bottom));
+  scrollbar-color: #608195 transparent;
+}
+
+.film-contacts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--film-gap);
+}
+.film-contacts button {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: end;
+  aspect-ratio: 16/9;
+  min-height: 98px;
+  overflow: hidden;
+  padding: .66rem;
+  text-align: left;
+  border: 1px solid rgb(184 219 234 / 36%);
+  color: white;
+  background: #102433;
+  transition: border-color .15s, transform .18s ease-out;
+}
+.film-contacts:not(.film-reel) button { min-width: 0; width: 100%; }
+.film-transfer {
+  position: absolute;
+  object-fit: cover;
+  z-index: 3;
+  pointer-events: none;
+  transform-origin: top left;
+}
+.film-contacts img, .film-contacts button::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -2;
+  transition: transform 420ms cubic-bezier(.15,.77,.22,1), opacity .22s;
+}
+.film-contacts button::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(3 15 25 / 63%), transparent 37%, rgb(4 20 32 / 42%) 54%, #04121ef5);
+}
+.film-contacts span, .film-contacts small {
+  position: absolute;
+  top: .5rem;
+  font: 600 .8rem/1.2 var(--mono);
+  letter-spacing: .04em;
+  color: #f0f5f7;
+  text-shadow: 0 1px 2px #031320;
+}
+.film-contacts span { left: .6rem; }
+.film-contacts small { right: .6rem; font-weight: 400; }
+.film-contacts strong {
+  font: 600 .97rem/1.42 var(--sans);
+  color: #fff;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px #030d16;
+}
+.film-contacts button:focus-visible {
+  outline: 2px solid var(--reader-accent);
+  outline-offset: 1px;
+}
+.film-contacts button:is(:active,:focus-visible,[aria-current]) { border-color: var(--reader-accent); }
+.film-contacts button:is(:active,:focus-visible,[aria-current]) span { color:var(--reader-accent); }
+@media (hover:hover) {
+  .film-contacts button:hover { border-color:var(--reader-accent); }
+  .film-contacts button:hover span { color:var(--reader-accent); }
+  .film-contacts button:hover img { transform:scale(1.055); }
+}
+
+#drawer.film-reading #drawer-content {
+  padding-top: 0;
+  scroll-padding-top: calc(var(--film-rail) + 32px);
+}
+#drawer.film-reading .drawer-bar { padding-inline-start: 5px; }
+#drawer.film-reading #drawer-kicker { font: 600 .9rem/1.2 var(--sans); }
+#drawer.film-reading #drawer-kicker::before { display:none; }
+#drawer.film-reading #panel-back i, #drawer.film-reading #drawer-content > .panel-label { display: none; }
+#drawer.film-reading #panel-back::before {
+  content: "";
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  box-shadow: -6px -6px, 0 -6px, 6px -6px, -6px 0, 6px 0, -6px 6px, 0 6px, 6px 6px;
+}
+.film-reel {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 10px var(--film-pad);
+  margin: 0 calc(-1 * var(--film-pad)) 18px;
+  background: #071b29;
+  border-bottom: 1px solid var(--reader-edge);
+  scrollbar-width: thin;
+  scrollbar-color: #507085 transparent;
+}
+.film-reel button {
+  flex: none;
+  height: var(--film-rail);
+  min-height: 0;
+  aspect-ratio: 16/9;
+  padding: 0;
+}
+.film-reel strong, .film-reel small { display: none; }
+.film-reel span { top: auto; bottom: 4px; left: 6px; }
+.film-reel button:not([aria-current]) img { opacity: .69; }
+.film-reel button::before { background: linear-gradient(30deg, #06111dde, transparent 64%); }
+.film-reel button[aria-current]::before { box-shadow: inset 0 -3px var(--reader-accent); }
+.film-reel button[aria-current] span { bottom: 6px; }
+#drawer.film-reading .main-link { background:var(--reader-accent); border-color:#ffe69d; }
+#drawer.film-reading .panel-hero { max-height: 270px; }
+#drawer.film-reading .film-stage-button span { background: #071a27dc; border-color: #e8f4f883; }
+
+@media (max-width: 700px) {
+  #drawer.film-collection {
+    --film-pad: 12px;
+    --film-rail: 45px;
+    width: 100%;
+    border-radius: 9px 9px 0 0;
+  }
+  #drawer.film-collection .drawer-bar { min-height: 45px; }
+  .film-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .film-contacts:not(.film-reel) button { min-height: 110px; padding: 8px; }
+  .film-contacts strong { font-size: .9rem; }
+  .film-reel { padding-block: 7px; margin-bottom: 13px; scrollbar-width:none; }
+}
+@media (max-height: 490px) {
+  .film-reel { position: relative; }
+  #drawer.film-reading #drawer-content { scroll-padding-top: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .film-contacts button:active { transform: scale(.973); }
+}
+
 @media (max-width: 700px) {
   #drawer { border-radius: 13px 13px 0 0; }
   #drawer .drawer-bar { min-height: 44px; }

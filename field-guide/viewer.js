@@ -7,6 +7,16 @@
   const period = dialog.querySelector(".scene-period");
   let opener;
   let leaving;
+  let address;
+  function markReading(record) {
+    if (!address || record === address.record) return;
+    const first = !address.record;
+    address.record = record;
+    const hash = "#" + new URLSearchParams({place:address.region,scene:record});
+    const state = {...history.state,atlasScene:{region:address.region,base:address.base,pushed:address.pushed}};
+    if (first && address.newEntry) history.pushState(state,"",hash);
+    else history.replaceState(state,"",hash);
+  }
   function showReadings(scene, region, preferred) {
     const notes = document.createElement("section");
     notes.className = "city-notes";
@@ -57,17 +67,18 @@
       }
     }
     dialog.append(notes);
-    if (pictures.size) followReadings(notes,pictures,scene.journey,preferred);
+    if (notes.children.length) followReadings(notes,pictures,scene.journey,preferred);
   }
   function followReadings(notes,pictures,hasJourney,preferred) {
     const view = dialog.querySelector("terra-scenery");
-    const image = view.querySelector("image");
+    const image = view?.querySelector("image");
     const credit = document.createElement("span");
     credit.className = "scenery-credit";
     credit.hidden = true;
-    view.append(credit);
+    if (pictures.size) view.append(credit);
     let active, frame, jumpPosition;
-    const articles = new Map([...pictures.keys()].map(article=>[article.dataset.record,article]));
+    const items = [...notes.children];
+    const articles = new Map(items.map(article=>[article.dataset.record,article]));
     const first = articles.has(preferred) ? preferred : articles.keys().next().value;
     const journey = hasJourney ? window.createJourneyMap?.(window.TERRA_KNOWLEDGE.records, jumpTo, first) : null;
     if (journey) notes.before(journey.element);
@@ -80,11 +91,13 @@
       jumpPosition = notes.scrollTop;
     }
     function select(article) {
-      if (!pictures.has(article) || active === article) return;
+      if (!article || active === article) return;
       active?.removeAttribute("data-current");
       active = article;
       journey?.select(article.dataset.record);
       article.setAttribute("data-current","");
+      markReading(article.dataset.record);
+      if (!pictures.has(article)) return;
       const {art,picture} = pictures.get(article);
       view.setAttribute("aria-busy","true");
       const loaded = new Image();
@@ -115,10 +128,10 @@
       frame = 0;
       if (!notes.isConnected || jumpPosition === notes.scrollTop) return;
       jumpPosition = undefined;
-      const items = [...pictures.keys()];
-      if (notes.scrollTop + notes.clientHeight >= notes.scrollHeight - 2)
-        return select(items.at(-1));
-      const readingLine = notes.getBoundingClientRect().top + notes.clientHeight * .35;
+      const viewport = notes.getBoundingClientRect();
+      const last = items.at(-1);
+      if (notes.scrollTop > 0 && last.getBoundingClientRect().bottom <= viewport.bottom + 2) return select(last);
+      const readingLine = viewport.top + notes.clientHeight * .35;
       select(items.find(item=>item.getBoundingClientRect().bottom > readingLine) || items.at(-1));
     }
     notes.addEventListener("scroll",()=>{
@@ -127,6 +140,7 @@
     notes.addEventListener("focusin",event=>{
       cancelAnimationFrame(frame); frame = 0;
       select(event.target.closest("article"));
+      jumpPosition = notes.scrollTop;
     });
     select(articles.get(first));
     if (preferred && articles.has(preferred)) requestAnimationFrame(()=>{
@@ -135,20 +149,30 @@
   }
   function dismiss() {
     if (leaving || !dialog.open) return;
-    if (!dialog.classList.contains("scene-dialog") || matchMedia("(prefers-reduced-motion: reduce)").matches) return dialog.close();
+    function finish() {
+      const last = address;
+      dialog.close();
+      if (!last) return;
+      if (last.pushed) history.back();
+      else {
+        const state = {...history.state};
+        delete state.atlasScene;
+        history.replaceState(state,"",last.base);
+      }
+    }
+    if (!dialog.classList.contains("scene-dialog") || matchMedia("(prefers-reduced-motion: reduce)").matches) return finish();
     leaving = dialog.animate([{opacity:1,transform:"none"},{opacity:0,transform:"translateY(5px) scale(.985)"}],
       {duration:140,easing:"ease-in",fill:"forwards"});
-    leaving.onfinish=()=>dialog.close();
+    leaving.onfinish=finish;
   }
 
-  document.addEventListener("click", (event) => {
-    const entry = event.target.closest("[data-field-guide],[data-scene-open]");
-    if (!entry || dialog.open || event.defaultPrevented || event.button !== 0 ||
-        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    opener = entry;
-    const region = entry.dataset.sceneOpen;
+  function open(entry,region,preferred,saved,fromLink) {
     const scene = window.atlasScenery.get(region);
+    opener = entry;
+    if (scene?.readings) {
+      address = {region,base:saved?.base || location.hash || "#" + new URLSearchParams({place:region}),
+        pushed:fromLink ? !!saved?.pushed : true, newEntry:!fromLink};
+    }
     title.textContent = scene?.title || "地点与生物图鉴";
     source.hidden = !scene;
     period.hidden = !scene?.period;
@@ -173,13 +197,30 @@
       dialog.append(frame);
     }
     dialog.classList.toggle("with-journey",!!scene?.journey);
-    if (scene?.readings) {
-      const preferred = entry.closest(".relation-dock")?.querySelector(".relation-list [aria-pressed=true]")?.dataset.record;
-      showReadings(scene, region, preferred);
-    }
+    if (scene?.readings) showReadings(scene,region,preferred);
     dialog.showModal();
     (dialog.querySelector("terra-scenery") || closeButton).focus({ preventScroll: true });
+  }
+
+  document.addEventListener("click",event=>{
+    const entry = event.target.closest("[data-field-guide],[data-scene-open]");
+    if (!entry || dialog.open || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const chosen = entry.closest(".relation-dock")?.querySelector(".relation-list [aria-pressed=true]")?.dataset.record;
+    open(entry,entry.dataset.sceneOpen,chosen);
   });
+  window.atlasFieldGuide = {
+    openReading(region,record,saved) {
+      const entry = document.querySelector('#pin-scenery[data-scene-open="'+CSS.escape(region)+'"]');
+      open(entry,region,record,saved,true);
+    },
+    closeForNavigation() {
+      if (!dialog.open) return;
+      dialog.close();
+      clear(false);
+    }
+  };
   closeButton.addEventListener("click",dismiss);
   dialog.addEventListener("cancel",event=>{
     if (dialog.classList.contains("scene-dialog")) {event.preventDefault(); dismiss();}
@@ -188,12 +229,14 @@
     const frame=dialog.querySelector("iframe");
     if (dialog.open && frame && event.source===frame.contentWindow && event.data==="terra:close-region-scene") dismiss();
   });
-  dialog.addEventListener("close", () => {
+  function clear(restoreFocus) {
     leaving?.cancel(); leaving=null;
+    address = null;
     dialog.querySelector("iframe,terra-scenery")?.remove();
     dialog.querySelector(".city-notes")?.remove();
     dialog.querySelector(".journey-map")?.remove();
-    if (opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true });
+    if (restoreFocus && opener?.isConnected && opener.offsetWidth) opener.focus({ preventScroll: true });
     opener = null;
-  });
+  }
+  dialog.addEventListener("close",()=>{ if (!dialog.open) clear(true); });
 })();

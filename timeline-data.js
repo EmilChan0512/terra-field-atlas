@@ -9,7 +9,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/01.webp",
     "episode": 18,
     "time": 33,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=33"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=33",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=33"
   },
   {
     "id": "sargon-sovereignty",
@@ -23,7 +24,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/02.webp",
     "episode": 18,
     "time": 49,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=49"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=49",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=49"
   },
   {
     "id": "valley-schism",
@@ -38,7 +40,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/03.webp",
     "episode": 18,
     "time": 57,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=57"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=57",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=57"
   },
   {
     "id": "united-knights",
@@ -52,7 +55,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/04.webp",
     "episode": 18,
     "time": 69,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=69"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=69",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=69"
   },
   {
     "id": "ursus-founding",
@@ -66,7 +70,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/05.webp",
     "episode": 18,
     "time": 104,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=104"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=104",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=104"
   },
   {
     "id": "ursus-policy",
@@ -80,7 +85,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/06.webp",
     "episode": 18,
     "time": 117,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=117"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=117",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=117"
   },
   {
     "id": "bolivar-expedition",
@@ -95,7 +101,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/07.webp",
     "episode": 18,
     "time": 129,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=129"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=129",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=129"
   },
   {
     "id": "bolivar-withdrawal",
@@ -110,7 +117,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/08.webp",
     "episode": 18,
     "time": 139,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=139"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=139",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=139"
   },
   {
     "id": "singas-dynasty",
@@ -125,7 +133,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/09.webp",
     "episode": 18,
     "time": 145,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=145"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=145",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=145"
   },
   {
     "id": "columbian-independence",
@@ -140,7 +149,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/10.webp",
     "episode": 18,
     "time": 162,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=162"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=162",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=162"
   },
   {
     "id": "war-of-four",
@@ -157,7 +167,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/11.webp",
     "episode": 18,
     "time": 197,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=197"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=197",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=197"
   },
   {
     "id": "originium-rush",
@@ -171,7 +182,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/12.webp",
     "episode": 18,
     "time": 172,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=172"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=172",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=172"
   },
   {
     "id": "witch-kings-rule",
@@ -185,7 +197,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/13.webp",
     "episode": 18,
     "time": 234,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=234"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=234",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=234"
   },
   {
     "id": "bolivarian-factions",
@@ -200,7 +213,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/14.webp",
     "episode": 18,
     "time": 148,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=148"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=148",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=148"
   },
   {
     "id": "mining-prefectures",
@@ -214,7 +228,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/15.webp",
     "episode": 18,
     "time": 177,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=177"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=177",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=177"
   },
   {
     "id": "mining-alliance",
@@ -228,7 +243,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/16.webp",
     "episode": 18,
     "time": 185,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=185"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=185",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=185"
   },
   {
     "id": "ursus-rebellion",
@@ -242,7 +258,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/17.webp",
     "episode": 18,
     "time": 224,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=224"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=224",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=224"
   },
   {
     "id": "september-uprising",
@@ -256,7 +273,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/18.webp",
     "episode": 18,
     "time": 244,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=244"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=244",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=244"
   },
   {
     "id": "mk-max",
@@ -270,7 +288,8 @@ window.ATLAS_TIMELINE = [
     "image": "history/19.webp",
     "episode": 18,
     "time": 167,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=167"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=167",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=167"
   },
   {
     "id": "stimmverlust",
@@ -284,6 +303,7 @@ window.ATLAS_TIMELINE = [
     "image": "history/20.webp",
     "episode": 18,
     "time": 248,
-    "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=248"
+    "url": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1&t=248",
+    "collectionUrl": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18&t=248"
   }
 ];

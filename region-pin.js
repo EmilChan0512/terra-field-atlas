@@ -22,8 +22,8 @@ window.createRegionPin = function createRegionPin() {
     width = card.offsetWidth;
     height = card.offsetHeight;
     obstacles = [...document.querySelectorAll(
-      ".atlas-mast,.layer-tools,.navigation-tools,#chronometer[data-open=true] .ct-panel,.ct-mode-switch"
-    )].filter(el => !el.hidden).map(el => el.getBoundingClientRect());
+      ".atlas-mast,.archive-rail,.layer-tools,.navigation-tools,.compass,#chronometer[data-open=true] .ct-panel,.ct-mode-switch"
+    )].filter(el => !el.hidden && el.getClientRects().length).map(el => el.getBoundingClientRect());
   }
 
   function resetTilt() {
@@ -99,10 +99,13 @@ window.createRegionPin = function createRegionPin() {
     if (!samePlace && !root.classList.contains("world-event")) {
       trace = leader.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 200, easing: ease });
     }
+    const hingeIn = samePlace ? "translateY(3px)" :
+      "perspective(760px) rotateX(-24deg) rotateY(12deg) scale(.86)";
     entrance = arrival.animate([
-      { opacity: 0, transform: samePlace ? "translateY(3px)" : "perspective(550px) rotateX(-39deg) scale(.94)" },
-      { opacity: 1, transform: "none" }
-    ], { duration: samePlace ? 210 : 320, delay: samePlace ? 0 : 65, fill: "backwards", easing: ease });
+      { opacity:0, transform:hingeIn },
+      { opacity:1, offset:.64 },
+      { opacity:1, transform:"none" }
+    ], { duration:samePlace ? 190 : 350, delay:samePlace ? 0 : 75, fill:"backwards", easing:ease });
   }
 
   function overlap(left, top, side, rects) {
@@ -136,7 +139,7 @@ window.createRegionPin = function createRegionPin() {
     }
     return cost;
   }
-  function position(x, y, w, h, subjects = []) {
+  function position(x, y, w, h, subjects = [], area = null) {
     if (root.hidden) return;
     const margin = Math.ceil(width * .09) + (w < 580 ? 7 : 11);
     if (root.classList.contains("world-event")) {
@@ -154,10 +157,17 @@ window.createRegionPin = function createRegionPin() {
     const dx = w < 580 ? 32 : 59;
     const dy = w < 580 ? 23 : 30;
     const rects = obstacles.concat(subjects);
+    const faces = area ? rects.concat(area) : rects;
     let best;
     for (const side of [1, -1]) {
       for (const above of [true, false]) {
-        for (const [slide, rise] of [[0, 0], [-width / 2, 0], [0, 28], [-width / 2, 28], [28, 36], [0, 54]]) {
+        const offsets = [[0, 0], [-width / 2, 0], [0, 28], [-width / 2, 28], [28, 36], [0, 54]];
+        // Let the leader cross the tinted territory, but keep the title clear of its silhouette.
+        if (area) {
+          const rise = (above ? y-area.top+14 : area.bottom-y+width*.10+10) - dy;
+          if (rise > 0 && rise < h*.25) offsets.push([0,rise],[-width/2,rise]);
+        }
+        for (const [slide, rise] of offsets) {
           const idealX = (side === 1 ? x + dx : x - dx - width) + side * slide;
           const idealY = above ? y - dy - height - rise : y + dy + rise;
           const left = clamp(idealX, margin, w - width - margin);
@@ -165,7 +175,7 @@ window.createRegionPin = function createRegionPin() {
           const coversPoint = x > left - 9 && x < left + width + 9 && y > top - 9 && y < top + height + 9;
           const joint = hinge(x,y,left,top,side);
           const score = leaderCost(x,y,joint,rects) + Math.abs(idealX - left) + Math.abs(idealY - top) +
-            Math.abs(slide) * .18 + rise * .6 + overlap(left, top, side, rects) * .18 +
+            Math.abs(slide) * .18 + rise * .6 + overlap(left, top, side, faces) * .18 +
             (coversPoint ? 1500 : 0) + (above ? 0 : 9) + (side === 1 ? 0 : 4) +
             (corner && (corner.side !== side || corner.above !== above) ? 16 : 0);
           if (!best || score < best.score) best = { left, top, side, above, score };

@@ -24,6 +24,7 @@
       cancel(pages);
       oldPage?.remove();
       oldPage = null;
+      drawer.querySelector(".film-transfer")?.remove();
     }
 
     function animate(group, target, frames, duration, easing = arrive) {
@@ -51,6 +52,66 @@
     function useMotion() {
       return !reduced.matches && typeof drawer.animate === "function";
     }
+
+    function focusFilm(id) {
+      const sheet = content.querySelector(".film-contacts");
+      const target = id ? sheet.querySelector('[data-episode="' + id + '"]') : sheet.firstElementChild;
+      target.focus({preventScroll:true});
+      if (sheet.classList.contains("film-reel")) {
+        // Arrow keys change films. Tab reaches the selected film's player in one step.
+        for (const frame of sheet.children) frame.tabIndex = frame === target ? 0 : -1;
+        sheet.scrollLeft = target.offsetLeft - (sheet.clientWidth - target.offsetWidth) / 2;
+        const grid = oldPage?.querySelector(".film-contacts:not(.film-reel)");
+        if (grid) {
+          const tile = [...grid.children].find(button => button.title === target.title);
+          if (tile) expandStill(tile.querySelector("img"), content.querySelector(".panel-hero"));
+        }
+      } else {
+        target.scrollIntoView({block:"nearest", inline:"nearest"});
+      }
+    }
+
+    function expandStill(tile, poster) {
+      const start = tile.getBoundingClientRect();
+      const end = poster.getBoundingClientRect();
+      const frame = drawer.getBoundingClientRect();
+      if (!start.width || !end.width || start.bottom < frame.top || start.top > frame.bottom) return;
+      const still = document.createElement("img");
+      still.className = "film-transfer";
+      still.alt = "";
+      still.src = tile.getAttribute("src");
+      Object.assign(still.style, {
+        left: end.left - frame.left - drawer.clientLeft + "px", top: end.top - frame.top - drawer.clientTop + "px",
+        width: end.width + "px", height: end.height + "px"
+      });
+      drawer.append(still);
+      const x = start.left - end.left, y = start.top - end.top;
+      const transform = "translate(" + x + "px," + y + "px) scale(" + start.width / end.width + "," + start.height / end.height + ")";
+      animate(pages, still, [
+        {transform, opacity:1},
+        {transform:"none", opacity:1, offset:.81},
+        {transform:"none", opacity:0}
+      ], 310).onfinish = () => still.remove();
+    }
+
+    content.addEventListener("keydown", event => {
+      const button = event.target.closest(".film-contacts button");
+      if (!button || event.altKey || event.ctrlKey || event.metaKey) return;
+      const sheet = button.parentElement;
+      const reel = sheet.classList.contains("film-reel");
+      const buttons = [...sheet.children];
+      const index = buttons.indexOf(button);
+      const columns = reel ? 0 : getComputedStyle(sheet).gridTemplateColumns.split(" ").length;
+      const positions = {
+        ArrowLeft:index - 1, ArrowRight:index + 1, Home:0, End:buttons.length - 1,
+        ArrowUp:index - columns, ArrowDown:index + columns
+      };
+      if (!Object.hasOwn(positions, event.key) || (reel && ["ArrowUp","ArrowDown"].includes(event.key))) return;
+      event.preventDefault();
+      const next = buttons[positions[event.key]];
+      if (reel) next?.click();
+      else next?.focus();
+    });
 
     function open(from = null) {
       const interrupted = phase === "closing" || phase === "opening";
@@ -143,6 +204,9 @@
         ghost.append(copy);
       }
       drawer.append(ghost);
+      const reel = content.querySelector(".film-reel");
+      const reelCopy = ghost.querySelector(".film-reel");
+      if (reelCopy) reelCopy.scrollLeft = reel.scrollLeft;
       return ghost;
     }
 
@@ -183,6 +247,6 @@
         if (phase === "opening") phase = "open";
       }
     });
-    return {open, close, turn};
+    return {open, close, turn, focusFilm};
   };
 })();

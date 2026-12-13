@@ -172,9 +172,9 @@
       precision, precisionLabel: precisionText[precision], regionIds: eventRegionIds,
       title: event.title, summary: scene.summary,
       source: {
-        title: "《追溯泰拉》· 合集 P18 中文配音版",
+        title: "《追溯泰拉》· 中文配音版", publisher:"明日方舟（鹰角网络）",
         locator: "原片 " + Math.floor(event.time / 60) + ":" + String(event.time % 60).padStart(2, "0"),
-        url: event.url
+        url: event.url, collectionUrl:event.collectionUrl
       }
     };
     const records = [primary, ...(extraRecords[event.id] || [])];

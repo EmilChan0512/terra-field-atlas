@@ -132,7 +132,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
     if (links) links.innerHTML = library.relatedLinks(chosen);
     schedule();
   }
-  function paintLeaf() {
+  function paintLeaf(direction = 0) {
     const r = chosen;
     dock.classList.remove("viewing-scene");
     if (r.shelf || r.book) content.innerHTML = library.reading(r);
@@ -157,7 +157,10 @@ window.createMapRelations = function createMapRelations({library, project, focus
     const header = root.classList.contains("single-scene") ? content.querySelector(".scene-heading") : root.querySelector(".relation-branch header");
     if (header && chronicle.parentElement !== header) header.insertBefore(chronicle,header.querySelector(".relation-close"));
     leaf.scrollTop = 0;
-    if (!reduced.matches) content.animate([{opacity:.35,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:180,easing:"ease-out"});
+    if (!reduced.matches) {
+      const offset = direction ? "translateX("+direction*28+"px)" : "translateY(4px)";
+      content.animate([{opacity:.35,transform:offset},{opacity:1,transform:"none"}],{duration:195,easing:"ease-out"});
+    }
     for (const marker of document.querySelectorAll("#marks [data-place]"))
       marker.classList.toggle("rel-linked",r.places.some(p=>p.region===marker.dataset.place));
     for (const shape of document.querySelectorAll("[data-territory]"))
@@ -197,6 +200,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
       return '<a href="'+escape(s.url)+'" target="_blank" rel="noopener"><b>'+escape(s.title)+'</b><span>'+
         escape([s.publisher,s.locator,access].filter(Boolean).join(" · "))+'</span></a>'+
         (s.scope ? '<p class="citation-scope">'+escape(s.scope)+'</p>' : '')+
+        (s.collectionUrl ? '<a href="'+escape(s.collectionUrl)+'" target="_blank" rel="noopener">合集对应片段</a>' : '')+
         (s.assetUrl ? '<a href="'+escape(s.assetUrl)+'" target="_blank" rel="noopener">游戏美术资源镜像 ↗</a>' : '')+
         (s.officialUrl ? '<a href="'+escape(s.officialUrl)+'" target="_blank" rel="noopener">'+escape(s.officialRole)+'</a>' : '');
     }).join("");
@@ -236,11 +240,57 @@ window.createMapRelations = function createMapRelations({library, project, focus
   function choose(id) {
     const row = rows.find(r=>r.id===id);
     if (!row) return;
+    const direction = Math.sign(rows.indexOf(row)-rows.indexOf(chosen));
     chosen = row;
     for (const b of list.children) b.setAttribute("aria-pressed",String(b.dataset.record===id));
-    paintLeaf();
+    paintLeaf(direction);
+    const selected = list.querySelector('[aria-pressed="true"]');
+    selected?.scrollIntoView({behavior:reduced.matches ? "instant":"smooth",block:"nearest",inline:"nearest"});
     if (chosen.places.length>1) framePlaces(chosen.places);
   }
+  list.addEventListener("keydown",event=>{
+    const item = event.target.closest("button[data-record]");
+    if (!item || event.altKey || event.ctrlKey || event.metaKey) return;
+    const step = {ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = step>0 ? item.nextElementSibling : item.previousElementSibling;
+    if (!next) return;
+    choose(next.dataset.record);
+    next.focus({preventScroll:true});
+  });
+  // Only the prose turns the page. Source links, route diagrams and vertical reading keep native gestures.
+  let swipe = null;
+  content.addEventListener("pointerdown",event=>{
+    if (!event.isPrimary) { cancelSwipe(); return; }
+    if (event.pointerType!=="touch" || rows.length<2 ||
+        !event.target.matches(".relation-content > h3,.relation-content > p")) return;
+    swipe = {id:event.pointerId, x:event.clientX, y:event.clientY, row:chosen};
+    content.classList.add("turning");
+    content.setPointerCapture(event.pointerId);
+  });
+  function cancelSwipe() {
+    swipe = null;
+    content.classList.remove("turning");
+    content.style.removeProperty("translate");
+  }
+  content.addEventListener("pointermove",event=>{
+    if (!swipe || event.pointerId!==swipe.id) return;
+    const dx=event.clientX-swipe.x;
+    if (Math.abs(event.clientY-swipe.y)>Math.max(10,Math.abs(dx)*.75)) return cancelSwipe();
+    if (!reduced.matches) content.style.translate = Math.max(-30,Math.min(30,dx*.24))+"px";
+  });
+  content.addEventListener("pointerup",event=>{
+    if (!swipe || event.pointerId!==swipe.id) return;
+    const dx=event.clientX-swipe.x;
+    const step=dx<0 ? 1 : -1;
+    const next=rows[rows.indexOf(chosen)+step];
+    const turn=chosen===swipe.row && Math.abs(dx)>48 && Math.abs(dx)>Math.abs(event.clientY-swipe.y)*1.5;
+    cancelSwipe();
+    if (turn && next) choose(next.id);
+  });
+  content.addEventListener("lostpointercapture",cancelSwipe);
   function resetRoutes() {
     for (const route of routes.values()) {
       if (route.marker?.getAttribute("aria-describedby")===route.hint.id)
@@ -483,6 +533,7 @@ window.createMapRelations = function createMapRelations({library, project, focus
   function schedule() {if (isOpen() && !raf) raf=requestAnimationFrame(redraw);}
   function close(restore=true) {
     if (!isOpen()) return;
+    cancelSwipe();
     root.hidden=true; atlas.classList.remove("has-relations");
     list.replaceChildren(); content.replaceChildren(); resetRoutes();
     document.querySelectorAll(".rel-linked").forEach(el=>el.classList.remove("rel-linked"));

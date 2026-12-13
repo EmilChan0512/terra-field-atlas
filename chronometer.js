@@ -35,7 +35,16 @@
       '<button type="button" class="ct-launch" aria-pressed="false" aria-expanded="false">' +
       svg('ruler', true) + '历史探索</button></div>' +
       '<div class="ct-panel" role="group" aria-label="时间轴" aria-hidden="true" inert>' +
-        '<div class="ct-top"><div class="ct-caption"><div class="ct-scope"><button class="ct-world" type="button" aria-label="全域年表" title="切换到全域年表" hidden></button><button type="button" class="ct-site" hidden></button><span class="ct-series"></span></div><button type="button" class="ct-date" aria-label="查阅当前历史事件"></button></div>' +
+        '<div class="ct-caption">' +
+          '<button type="button" class="ct-date" aria-label="查阅当前历史事件"></button>' +
+          '<div class="ct-scope"><button type="button" class="ct-site" hidden>' +
+            '<span class="ct-place-name"></span><span class="ct-place-short">同地年表</span></button>' +
+            '<span class="ct-series"></span></div>' +
+        '</div>' +
+        '<div class="ct-tools">' +
+          '<button class="ct-world" type="button" aria-label="全域年表" hidden>' +
+            '<span class="ct-place-name"></span><span class="ct-place-short">全域年表</span></button>' +
+          '<button type="button" class="ct-lens"><i aria-hidden="true"></i><b></b></button>' +
           '<div class="ct-controls">' +
             '<button type="button" class="ct-previous" aria-label="上一事件" title="上一事件">' + svg('previous') + '</button>' +
             '<button type="button" class="ct-play" aria-label="播放时间轴" title="播放时间轴">' +
@@ -46,7 +55,8 @@
         '<div class="ct-track"><div class="ct-rail" aria-hidden="true"><div class="ct-axis"></div><div class="ct-ticks"></div><i class="ct-needle"></i></div>' +
           '<input class="ct-range" aria-label="选择时间轴事件" type="range" min="0" step="1" value="0"></div>' +
         '<div class="ct-preview" aria-hidden="true"><div><b></b><span></span></div><strong></strong></div>' +
-        '<div class="ct-ends"><span aria-hidden="true"></span><button type="button" class="ct-lens"><i aria-hidden="true"></i><b></b></button><span aria-hidden="true"></span></div><div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
+        '<div class="ct-ends"><span aria-hidden="true"></span><span aria-hidden="true"></span></div>' +
+        '<div class="ct-site-stops" role="group" aria-label="此地的事件日期" hidden></div>' +
       '</div>';
 
     const find = (name) => host.querySelector(".ct-" + name);
@@ -83,9 +93,11 @@
       last = Math.max(0, total - 1);
       range.disabled = total < 2;
       world.hidden = !subset;
-      world.textContent = subset ? subset.label + " ×" : "";
+      world.querySelector(".ct-place-name").textContent = subset ? subset.label + " ×" : "";
+      world.title = subset ? "从" + subset.label + "切换到全域年表" : "";
       siteStops.replaceChildren();
       siteStops.hidden = !subset?.site;
+      panel.classList.toggle("ct-local", !siteStops.hidden);
       ends.hidden = !!subset?.site;
       if (subset?.site) {
         const dates = entries.map(dateAt);
@@ -176,11 +188,16 @@
       if (!event) return;
       availableSite = !trackScope?.site && siteTrackFor?.(event);
       site.hidden = !availableSite;
-      site.textContent = availableSite ? availableSite.label + "年表" : "";
+      if (availableSite) {
+        site.title = availableSite.label + "年表";
+        site.setAttribute("aria-label",site.title);
+        site.classList.toggle("ct-long-name", site.title.length > 6);
+        site.querySelector(".ct-place-name").textContent = site.title;
+      }
       series.hidden = !!availableSite || !!trackScope?.site;
       date.textContent = dateAt(event);
       date.title = dateAt(event) + " · " + event.title;
-      series.textContent = (magnified ? "刻度 " + (firstTick + 1) + "–" + (lastTick + 1) : "事件 " + (selected + 1)) + " / " + total;
+      series.textContent = (magnified ? (firstTick + 1) + "–" + (lastTick + 1) : selected + 1) + " / " + total;
       const windowText = magnified ? "，当前放大第 " + (firstTick + 1) + " 至 " + (lastTick + 1) + " 个事件" : "";
       const indexText = siteStops.children[selected]?.classList.contains("ct-scene-stop") ? "" :
         "，第 " + (selected + 1) + " 个事件，共 " + total + " 个";
@@ -197,11 +214,16 @@
     function select(index, force = false) {
       const numeric = Number(index);
       const bounded = Number.isFinite(numeric) ? Math.max(0, Math.min(last, Math.round(numeric))) : selected;
-      const changed = bounded !== selected;
+      const direction = Math.sign(bounded - selected);
       selected = bounded;
       if (magnified && (selected < firstTick || selected > lastTick)) drawTicks(firstNear(selected));
       updateSelection();
-      if (opened && total && (changed || force)) onChange?.(entries[selected], selected, trackScope);
+      if (opened && total && (direction || force)) onChange?.(entries[selected], selected, trackScope);
+      if (opened && direction && !force && !track.dataset.scrubbing && !reducedMotion.matches) {
+        date.getAnimations().forEach(animation => animation.cancel());
+        date.animate([{opacity:.55, translate:"0 " + direction * 4 + "px"}, {opacity:1, translate:"0 0"}],
+          {duration:180, easing:"cubic-bezier(.2,.8,.24,1)"});
+      }
     }
 
     function showPlayback() {

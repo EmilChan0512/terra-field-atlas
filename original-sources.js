@@ -736,97 +736,146 @@
     {
       "part": 1,
       "title": "初探泰拉 TERRA EXPLORATION",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=1"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=1",
+      "officialUrl": "https://www.bilibili.com/video/BV1Hy4y1r7k7/?p=1",
+      "officialCid": 249617495,
+      "matchedSeconds": [2, 32, 37, 44, 61, 80, 84, 93, 99, 112, 122, 140, 151, 197, 211]
     },
     {
       "part": 2,
       "title": "再探泰拉  DISCOVERED TERRA 2.0【日】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=2"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=2",
+      "officialUrl": "https://www.bilibili.com/video/BV1wq4y1R7Kt/?p=2",
+      "officialCid": 429898972,
+      "matchedSeconds": [2, 7, 36, 53, 65, 88, 96, 110, 115, 130, 152, 160, 173, 209, 215]
     },
     {
       "part": 3,
       "title": "三探泰拉  DISCOVERED TERRA 3.0【日】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=3"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=3",
+      "officialUrl": "https://www.bilibili.com/video/BV17W4y1E7hK/?p=2",
+      "officialCid": 869770871,
+      "matchedSeconds": [2, 7, 43, 77, 89, 126, 137, 142, 192, 256]
     },
     {
       "part": 4,
       "title": "追溯泰拉 RETRACED TERRA【日】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=4"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=4",
+      "officialUrl": "https://www.bilibili.com/video/BV1rG411y7W3/?p=2",
+      "officialCid": 1307652849,
+      "matchedSeconds": [2, 7, 38, 69, 83, 128, 159, 172, 191, 219, 247, 268, 298]
     },
     {
       "part": 5,
       "title": "莱塔尼亚：余烬",
       "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=5",
-      "officialUrl": "https://www.bilibili.com/video/BV16u411k75m/"
+      "officialUrl": "https://www.bilibili.com/video/BV16u411k75m/?p=1",
+      "officialCid": 584294157,
+      "matchedSeconds": [2, 68, 112, 138, 151, 201]
     },
     {
       "part": 6,
       "title": "莱茵生命：访问",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=6"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=6",
+      "officialUrl": "https://www.bilibili.com/video/BV1rr4y1b7sz/?p=1",
+      "officialCid": 768017020,
+      "matchedSeconds": [2, 7, 44, 74, 121, 159, 169, 208, 246, 295, 313]
     },
     {
       "part": 7,
       "title": "维多利亚：红龙的誓言",
       "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=7",
-      "officialUrl": "https://www.bilibili.com/video/BV1Hm4y1F7oo/"
+      "officialUrl": "https://www.bilibili.com/video/BV1Hm4y1F7oo/?p=1",
+      "officialCid": 870277763,
+      "matchedSeconds": [2, 7, 93, 157, 163, 223, 266]
     },
     {
       "part": 8,
       "title": "炎：劫争",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=8"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=8",
+      "officialUrl": "https://www.bilibili.com/video/BV15G4y1w7KE/?p=1",
+      "officialCid": 969253878,
+      "matchedSeconds": [2, 7, 56, 93, 142, 148, 201, 247, 279]
     },
     {
       "part": 9,
       "title": "萨米：接触",
       "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=9",
-      "officialUrl": "https://www.bilibili.com/video/BV13k4y1J7Lo/"
+      "officialUrl": "https://www.bilibili.com/video/BV13k4y1J7Lo/?p=1",
+      "officialCid": 1105931501,
+      "matchedSeconds": [2, 7, 63, 98, 109, 135, 158, 213]
     },
     {
       "part": 10,
       "title": "拉特兰：圣灵",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=10"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=10",
+      "officialUrl": "https://www.bilibili.com/video/BV1Ac411J7Ki/?p=1",
+      "officialCid": 1106941177,
+      "matchedSeconds": [2, 7, 31, 55, 61, 80, 105]
     },
     {
       "part": 11,
       "title": "莱塔尼亚：源石技艺A1.1",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=11"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=11",
+      "officialUrl": "https://www.bilibili.com/video/BV1tw411z7GA/?p=1",
+      "officialCid": 1308261612,
+      "matchedSeconds": [2, 7, 25, 44, 69, 70, 71, 72, 82, 93, 125, 158]
     },
     {
       "part": 12,
       "title": "谢拉格：驶向未来",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=12"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=12",
+      "officialUrl": "https://www.bilibili.com/video/BV1oQ4y1p7oi/?p=1",
+      "officialCid": 1309350502,
+      "matchedSeconds": [2, 7, 64, 100, 120, 149, 191]
     },
     {
       "part": 13,
       "title": "萨尔贡：万王之王",
       "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=13",
-      "officialUrl": "https://www.bilibili.com/video/BV1Zw411B7K2/"
+      "officialUrl": "https://www.bilibili.com/video/BV1Zw411B7K2/?p=1",
+      "officialCid": 1309369378,
+      "matchedSeconds": [2, 7, 52, 80, 85, 125]
     },
     {
       "part": 14,
       "title": "阿戈尔：导览",
       "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=14",
-      "officialUrl": "https://www.bilibili.com/video/BV1DZ421J7Z1/"
+      "officialUrl": "https://www.bilibili.com/video/BV1DZ421J7Z1/?p=1",
+      "officialCid": 1522506500,
+      "matchedSeconds": [2, 7, 32, 56, 84, 99, 152, 163]
     },
     {
       "part": 15,
       "title": "2022「音律联觉-灯下定影」尤里卡的电影测评时间",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=15"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=15",
+      "officialUrl": "https://www.bilibili.com/video/BV1oe4y147aZ/?p=1",
+      "officialCid": 873980197,
+      "matchedSeconds": [2, 7, 36, 51, 68, 79, 114, 131]
     },
     {
       "part": 16,
       "title": "再探泰拉  DISCOVERED TERRA 2.0【中】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=16"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=16",
+      "officialUrl": "https://www.bilibili.com/video/BV1wq4y1R7Kt/?p=1",
+      "officialCid": 429898852,
+      "matchedSeconds": [2, 7, 34, 59, 65, 81, 92, 107, 109, 132, 179]
     },
     {
       "part": 17,
       "title": "三探泰拉  DISCOVERED TERRA 3.0【中】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=17"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=17",
+      "officialUrl": "https://www.bilibili.com/video/BV17W4y1E7hK/?p=1",
+      "officialCid": 869770767,
+      "matchedSeconds": [2, 7, 42, 87, 128, 138, 187]
     },
     {
       "part": 18,
       "title": "追溯泰拉 RETRACED TERRA【中】",
-      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18"
+      "url": "https://www.bilibili.com/video/BV1Ee41127kZ/?p=18",
+      "officialUrl": "https://www.bilibili.com/video/BV1rG411y7W3/?p=1",
+      "officialCid": 1307652673,
+      "matchedSeconds": [2, 7, 28, 33, 49, 54, 57, 65, 69, 98, 104, 117, 123, 129, 131, 139, 143, 145, 148, 162, 167, 169, 172, 177, 185, 189, 197, 204, 224, 226, 234, 244, 248]
     }
   ];
 
@@ -870,10 +919,24 @@
     return films.find((film) => film.part === Number(part));
   }
 
+  function videoUrl(part, seconds = 0) {
+    const film = byEpisode(part);
+    if (!film) return "";
+    const official = !seconds || film.matchedSeconds.includes(seconds);
+    const url = new URL(official ? film.officialUrl : film.url);
+    if (seconds) url.searchParams.set("t",seconds);
+    return url.href;
+  }
+
   function renderEpisode(part) {
     const film = byEpisode(part);
     if (!film?.officialUrl) return "";
-    return link(film.officialUrl, "明日方舟官方原片");
+    return link(film.officialUrl, "明日方舟官号原片") + " · " + link(film.url,"仑质合集 · P" + film.part);
+  }
+
+  function renderFilmList() {
+    return films.map(film => '<li id="film-'+film.part+'">' +
+      link(film.officialUrl,film.title) + " · " + link(film.url,"合集 P"+film.part) + '</li>').join("");
   }
 
   function renderIndex() {
@@ -890,16 +953,11 @@
       return '<details><summary>' + escape(region) + ' · ' + items.length +
         ' 条</summary><ul>' + list + '</ul></details>';
     }).join("");
-    const filmList = films.map((film) => {
-      const title = 'P' + String(film.part).padStart(2, '0') + ' · ' + film.title;
-      const official = renderEpisode(film.part);
-      return '<li>' + link(film.url, title) + (official ? ' · ' + official : '') + '</li>';
-    }).join("");
     return '<section class="panel-section"><h3>末辑 · 官方资料出处</h3><p>' +
       link(referencePage, '阅读完整末辑 · 105 张出处卡', false) +
       ' · <a class="source" href="references/originals.md" download="99_末辑_官方资料出处.md">下载原稿 Markdown</a></p>' +
       '<details><summary>按地区查阅 · 46 条地图记录</summary>' + regions + '</details>' +
-      '<details><summary>合集分 P 与官方原片</summary><ul>' + filmList + '</ul></details>' +
+      '<details><summary>合集分 P 与官方原片</summary><ol>' + renderFilmList() + '</ol></details>' +
       '<details><summary>地图叙事新增出处</summary><ul>' +
       window.TERRA_KNOWLEDGE.records.filter(r=>r.id.startsWith("note:")).map(r=>
         '<li>'+escape(r.title)+' · '+r.refs.map(id=>{
@@ -908,5 +966,5 @@
         }).join(' · ')+'</li>').join('')+'</ul></details></section>';
   }
 
-  window.ATLAS_ORIGINAL_SOURCES = { byId, byEpisode, renderStory, renderEpisode, renderIndex };
+  window.ATLAS_ORIGINAL_SOURCES = { byId, byEpisode, videoUrl, renderFilmList, renderStory, renderEpisode, renderIndex };
 })();
